@@ -165,7 +165,10 @@ bearer) · USIM-AKA 권한 = 전부 capability.  **단일-보유 capability 가 
     G).  `fip-prelint` 게이트는 첫 `#[fip]` 소비자가 생길 때 둔다(루트 0 이면 공허 게이트).
     핀 갱신(2026-11-01, `06c99ac`): 상태 전달 조합자 `map_in_place_st` · `compact_map_st`(상태를
     `FnMut` 캡처 대신 값으로 넘김 — Verus 가 상태 사슬을 증명) · 조합자별 `# Panics` 계약 추가,
-    재검증 fip-core 51 verified.
+    재검증 fip-core 51 verified.  핀 갱신(2026-11-01, `d06a115`): `_st` 변형의 상태 불변식 · 이름
+    붙은 trace(명세만, 서명 그대로), strict 코드의 `crate = ..` 경로(facade 만 무는 크레이트 —
+    `crate = y4_fip_core::fip_strict`), 할당하지 않는 생성자(`Vec::new` 등) 허용, MSRV 1.99.1 —
+    재검증 fip-core 56 verified.
     소비자 0.  미결 · 결정 대기는 `.claude-notes/fip-isa-subcrates-open-items.md` ·
     `.claude-notes/fip-vs-portable-fip-comparison.md`.
 

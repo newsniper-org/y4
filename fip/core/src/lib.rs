@@ -58,9 +58,24 @@
 //! - 자리값은 `Default` 가 아니라 호출자가 주는 `hole` 이다 — capability 토큰을
 //!   자리값 때문에 만들어 낼 일이 없다.
 //! - 매크로: [`macro@fip`] · [`macro@fbip`] · [`macro@fip_impl`] · [`fip_fn!`].
-//!   **strict 모드**(`#[fip(strict = true, …)]`)가 만드는 코드는 `::fip_strict` 를
-//!   직접 참조하므로, strict 를 쓰는 크레이트는 `fip-strict` 에도 의존해야 한다
+//!   **strict 모드**(`#[fip(strict = true, …)]`)가 만드는 코드는 기본으로 `::fip_strict`
+//!   를 참조한다.  facade 만 무는 크레이트는 `crate = y4_fip_core::fip_strict` 인자로
+//!   이 크레이트의 재수출을 가리킨다(`#[fip]` · `#[fip_impl]` · `fip_fn!` 모두,
+//!   portable-fip `9e2478a` 부터).  인자를 빼려면 `fip-strict` 에 직접 의존한다
 //!   (`fip-strict.workspace = true`).
+//!
+//!   ```
+//!   use y4_fip_core::fip;
+//!
+//!   #[fip(strict = true, crate = y4_fip_core::fip_strict)]
+//!   pub fn swap2(a: &mut u8, b: &mut u8) {
+//!       core::mem::swap(a, b)
+//!   }
+//!
+//!   let (mut a, mut b) = (1, 2);
+//!   swap2(&mut a, &mut b);
+//!   assert_eq!((a, b), (2, 1));
+//!   ```
 //! - [`fip_strict`] — strict 인증서 · `FipFn` · `FipBound` · `Certified`.
 //!
 //! ## 예

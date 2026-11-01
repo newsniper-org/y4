@@ -15,6 +15,13 @@
 > 지역 변수를 가변 캡처하는 클로저를 거부하고, `FnMut` 호출 뒤 클로저를 불변으로 증명하므로 `FnMut` 증명은 상태에
 > 대해 아무것도 말하지 못한다; Y4 는 이 주장을 따로 측정하지 않았다). 조합자마다 `# Panics` 절과 `tests/panic_state.rs` 가 생겼다(꼬리 owned 원소 계약은
 > 여전히 결정 대기). Y4 재검증: fip-strict 7 · fip-core **51** verified, 변이 대조 거부 — `just ci-push` 전부 그린.
+>
+> **핀 갱신 (2026-11-01, `06c99ac` → `d06a115`, 원격 main, 7 커밋):** `6fe289b` `_st` 변형의 상태 불변식 · 이름
+> 붙은 trace(명세만 — 서명 그대로) · `325550f` MSRV 1.99.1(Y4 와 같음) · `9e2478a` strict 생성 코드의 `crate = ..`
+> 경로(facade 만 무는 크레이트가 `crate = y4_fip_core::fip_strict` 로 쓸 수 있음 — `y4-fip-core` 문서와 doctest 에
+> 반영) · `f0061dc` 감사된 비할당 생성자(`Vec::new` · `String::new` 등의 `new`/`default`)는 할당 위치가 아님 ·
+> 문서(`41cce43` FnMut 노트, `75761b1` fip-prelint 한계 계획 — PROPOSED) · `d06a115` VSCode 설정. Y4 재검증:
+> fip-strict 7 · fip-core **56** verified, 변이 대조 거부.
 
 코드 교환 범위를 정하기 위한 비교다. 결정은 사용자가 내린다. 이 문서는 사실과 측정만 정리하고,
 권고는 §8 에 따로 둔다.
