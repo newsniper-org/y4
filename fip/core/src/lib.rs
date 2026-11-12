@@ -45,8 +45,13 @@
 //! **F1 의 할당 원천:** portable-fip `fip-prelint` 은 전역 할당자 · `GlobalAlloc` /
 //! `Allocator` 구현 · C 할당 함수에 더해 `fip::alloc_source` / `fip::free_source` 로
 //! 선언한 함수를 할당 · 해제 원천으로 센다(비교 문서 §8-G 가 portable-fip 쪽에서
-//! 구현됨).  `y4-alloc` API 와 seL4 untyped retype 은 아직 그렇게 선언되지 않았으므로,
-//! 선언하기 전까지는 F1 위반으로 잡히지 않을 수 있다.
+//! 구현됨).  Y4 는 2026-11-12 에 선언했다: `y4-alloc` · `y4-ipc` · `y4-scudo-sys` 가
+//! `fip::export` 를 두고, seL4 untyped retype 경계인 `PageBackend::reserve` /
+//! `release` · `Sel4Backend::mint_endpoint` / `revoke_endpoint`(trait 선언 — 모든
+//! 구현과 제네릭 호출에 미침), 풀의 `alloc` / `free`(bump · slab · hardened ·
+//! integrated · scudo), scudo FFI 진입점이 할당 · 해제 원천이다.  탐침 측정: 표식
+//! 전에는 bump 풀 할당이 `#[fip]` 를 통과(거짓 통과)했고, 표식 뒤에는 위 경로가 모두
+//! 할당 / 해제 오류이며 순수 코드는 통과한다.
 //!
 //! ## 재수출
 //!

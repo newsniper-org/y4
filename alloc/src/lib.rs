@@ -25,6 +25,15 @@
 //! `assume()` discharges in dependent PRs.
 
 #![no_std]
+#![cfg_attr(fip_prelint, fip::export)]
+// Y4-FIP F1 sources (2026-11-12): `fip-prelint` analyses this crate
+// (`fip::export`) and treats the marked functions as opaque allocation /
+// free sources — `PageBackend::reserve` / `release` (the seL4 untyped
+// retype + page map boundary; the mark on the trait declaration covers every
+// implementation and every generic call) and the pools' `alloc` / `free`.
+// An unmarked pool would be ordinary code to the checker (a false pass).
+// One mark = one event per call (`fip::alloc_source(n = N)` for more), not
+// bytes.  Normal builds ignore the marks.
 #![allow(clippy::module_name_repetitions)]
 
 pub mod bump;

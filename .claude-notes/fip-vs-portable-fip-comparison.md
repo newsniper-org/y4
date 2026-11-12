@@ -31,7 +31,8 @@
 > `--stack`, Verus sidecar); riscv64 Zicbop `prefetch.r`; strict 코드는 core 함수를 절대 경로(`::core::…`)로;
 > **라이선스 `MIT OR Apache-2.0`(`9b18e50`)** — Y4(Apache-2.0)가 Apache-2.0 쪽으로 받으므로 호환. Y4 재검증
 > (verus-fork `904176c` · Z3 4.16.0, `--no-cheating -V alloc-check`, fip-macros 는 Verus 툴체인으로 빌드해
-> `--extern`): fip-strict **23** · fip-core **70** verified, 변이 대조 거부.
+> `--extern`): fip-strict **23** · fip-core **70** verified, 변이 대조 거부. 같은 날 §8-G 의 Y4 쪽 사용 —
+> y4-alloc · y4-ipc · y4-scudo-sys 에 `fip::export` + 할당/해제 원천 표식(open-items 2026-11-12 블록에 측정).
 
 코드 교환 범위를 정하기 위한 비교다. 결정은 사용자가 내린다. 이 문서는 사실과 측정만 정리하고,
 권고는 §8 에 따로 둔다.

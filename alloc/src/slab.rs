@@ -116,6 +116,7 @@ impl SlabAllocator {
     /// # Errors
     /// [`Y4Error::InvalidArg`] for ill-formed `cpu` or `layout`;
     /// [`Y4Error::NoMemory`] when the backend cannot serve a refill.
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     pub fn alloc<B: PageBackend>(
         &mut self,
         cpu: CpuId,
@@ -150,6 +151,7 @@ impl SlabAllocator {
     /// [`Y4Error::BadCap`] if the chunk start is not tracked.
     /// [`Y4Error::InvalidArg`] if the freeing CPU does not own it
     /// (caller must route via cross-CPU IPI / async free).
+    #[cfg_attr(fip_prelint, fip::free_source)]
     pub fn free(&mut self, cpu: CpuId, alloc: Allocation) -> Result<(), Y4Error> {
         let (owner_cpu, class) = self
             .owners

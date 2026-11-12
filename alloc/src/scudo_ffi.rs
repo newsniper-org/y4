@@ -42,6 +42,7 @@ impl ScudoFfiBackend {
     /// [`Y4Error::NoMemory`] when scudo returns a null pointer (OOM
     /// or the alignment combo was rejected).
     /// [`Y4Error::InvalidArg`] for ill-formed `layout`.
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     pub fn alloc(&mut self, layout: Layout) -> Result<Allocation, Y4Error> {
         let size = usize::try_from(layout.size).map_err(|_| Y4Error::InvalidArg)?;
         let align = usize::try_from(layout.align).map_err(|_| Y4Error::InvalidArg)?;
@@ -67,6 +68,7 @@ impl ScudoFfiBackend {
     /// Always succeeds for a valid scudo pointer.  Callers passing a
     /// pointer that scudo did not vend will trip scudo's internal
     /// abort path (no graceful error returned).
+    #[cfg_attr(fip_prelint, fip::free_source)]
     pub fn free(&mut self, alloc: Allocation) -> Result<(), Y4Error> {
         let p = alloc.range.start as *mut c_void;
         unsafe { ffi::scudo_free(p) };

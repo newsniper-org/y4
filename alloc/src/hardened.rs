@@ -109,6 +109,7 @@ impl HardenedBackend {
     /// [`Y4Error::NoMemory`] if the region cannot fit the request +
     /// two guard regions; [`Y4Error::InvalidArg`] for ill-formed
     /// layout.
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     pub fn alloc(&mut self, layout: Layout) -> Result<Allocation, Y4Error> {
         let aligned = align_up(self.next, layout.align).ok_or(Y4Error::NoMemory)?;
         let pre_guard_end = aligned;
@@ -142,6 +143,7 @@ impl HardenedBackend {
     ///
     /// # Errors
     /// [`Y4Error::BadCap`] if `alloc` is not currently live.
+    #[cfg_attr(fip_prelint, fip::free_source)]
     pub fn free(&mut self, alloc: Allocation) -> Result<(), Y4Error> {
         let pos = self
             .live

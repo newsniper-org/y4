@@ -20,12 +20,14 @@ pub trait Sel4Backend {
     ///
     /// # Errors
     /// Returns [`Y4Error::NoMemory`] when no untyped capacity remains.
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     fn mint_endpoint(&mut self) -> Result<Endpoint, Y4Error>;
 
     /// Revoke an endpoint capability.  Idempotent on a non-live cap.
     ///
     /// # Errors
     /// Returns [`Y4Error::BadCap`] if the cap was never minted.
+    #[cfg_attr(fip_prelint, fip::free_source)]
     fn revoke_endpoint(&mut self, ep: Endpoint) -> Result<(), Y4Error>;
 
     /// Send a message to `ep`.  Caller retains ownership of the `msg`

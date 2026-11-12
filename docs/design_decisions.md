@@ -174,7 +174,13 @@ bearer) · USIM-AKA 권한 = 전부 capability.  **단일-보유 capability 가 
     `no_unwind` 생성 — facade 대응표에 행), `#[fip_trait]` · `#[fip_extern]` · `#[fip_cert]` ·
     `#[fip_exclude]` 재수출, `fip-prelint` 의 `fip::alloc_source` / `free_source`(위 「알려진 차이」의
     portable-fip 쪽 과제 G 구현 — Y4 쪽 선언은 아직), riscv64 Zicbop `prefetch.r`, 라이선스
-    `MIT OR Apache-2.0` — 재검증 fip-strict 23 · fip-core 70 verified.
+    `MIT OR Apache-2.0` — 재검증 fip-strict 23 · fip-core 70 verified.  같은 날 Y4 쪽 할당 원천
+    선언: `y4-alloc` · `y4-ipc` · `y4-scudo-sys` 에 `fip::export`, seL4 retype 경계(`PageBackend::
+    reserve`/`release` · `Sel4Backend::mint_endpoint`/`revoke_endpoint` — trait 선언에 표식) · 풀
+    `alloc`/`free` · scudo FFI 진입점에 `fip::alloc_source` / `fip::free_source` — 위 「알려진
+    차이」 해소.  `fip-prelint` 탐침(Y4 밖, 측정용)으로 확인: 8 루트 중 할당 · 해제 경로 6 개 오류,
+    순수 코드 · `#[fip(1)]` 1회 할당 2 개 통과; 표식 전에는 bump 풀이 거짓 통과.  `fip-prelint`
+    게이트는 여전히 두지 않는다(Y4 안 `#[fip]` 소비자 0).
     소비자 0.  미결 · 결정 대기는 `.claude-notes/fip-isa-subcrates-open-items.md` ·
     `.claude-notes/fip-vs-portable-fip-comparison.md`.
 

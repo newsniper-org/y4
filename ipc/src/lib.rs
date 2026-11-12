@@ -18,6 +18,11 @@
 //! PRs.
 
 #![no_std]
+#![cfg_attr(fip_prelint, fip::export)]
+// Y4-FIP F1 sources (2026-11-12): `Sel4Backend::mint_endpoint` (endpoint
+// birth = seL4 untyped retype) is a declared allocation source and
+// `revoke_endpoint` a free source for `fip-prelint` — the mark on the trait
+// declaration covers every implementation.  Normal builds ignore the marks.
 #![allow(clippy::module_name_repetitions)]
 
 pub mod error;

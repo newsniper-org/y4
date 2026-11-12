@@ -60,6 +60,7 @@ impl IntegratedAllocator {
     ///
     /// # Errors
     /// Forwards layer-specific failures unchanged (X2).
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     pub fn alloc(&mut self, cpu: CpuId, layout: Layout) -> Result<Allocation, Y4Error> {
         if class_for(layout).is_some() {
             self.slab.alloc(
@@ -80,6 +81,7 @@ impl IntegratedAllocator {
     /// # Errors
     /// [`Y4Error::BadCap`] if `alloc` is not currently live in either
     /// layer.
+    #[cfg_attr(fip_prelint, fip::free_source)]
     pub fn free(&mut self, cpu: CpuId, alloc: Allocation) -> Result<(), Y4Error> {
         // Try the SLAB owner table first.  On BadCap we assume the
         // allocation came from the hardened backend (large bypass).

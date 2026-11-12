@@ -33,6 +33,7 @@ pub trait PageBackend {
     /// # Errors
     /// Returns [`Y4Error::NoMemory`] if the backend has no remaining
     /// capacity, or [`Y4Error::InvalidArg`] if `bytes == 0`.
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     fn reserve(&mut self, bytes: u64) -> Result<Range, Y4Error>;
 
     /// Release a region previously returned by [`Self::reserve`].
@@ -40,6 +41,7 @@ pub trait PageBackend {
     /// # Errors
     /// Returns [`Y4Error::BadCap`] if `range` was not vended by this
     /// backend or has already been released.
+    #[cfg_attr(fip_prelint, fip::free_source)]
     fn release(&mut self, range: Range) -> Result<(), Y4Error>;
 }
 

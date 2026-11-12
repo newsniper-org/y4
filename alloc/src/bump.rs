@@ -46,6 +46,7 @@ impl BumpAllocator {
     /// # Errors
     /// Returns [`Y4Error::NoMemory`] when the remaining region cannot
     /// fit the request after honouring `layout.align`.
+    #[cfg_attr(fip_prelint, fip::alloc_source)]
     pub fn alloc(&mut self, layout: Layout) -> Result<Allocation, Y4Error> {
         let aligned = align_up(self.next, layout.align).ok_or(Y4Error::NoMemory)?;
         let end = aligned.checked_add(layout.size).ok_or(Y4Error::NoMemory)?;
