@@ -19,7 +19,7 @@
 
 ## 현황 (2026-06-29 기준 — Phase B 완료 + R7 emit pipeline 반영)
 
-- **Verus:** **`verus-fork/` git submodule** (branch `backend-pluggable`)
+- **Verus:** **`verus-fork/` git submodule** (branch `backend-pluggable-inline-beta` since 2026-11-12 — 포크 `fip` 위, `-V alloc-check`; rustc beta-2026-11-05)
   의 빌드 산출물 사용 — `verus-fork/source/target-verus/release/verus`
   (`vargo build --release`). system `verus-bin` (AUR) / `/usr/bin/verus`
   **미사용**: submodule 이 Y4 backend patch (`-V oxiz` / `-V adsmt` /
