@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 윤병익 (BYUNG-IK YEUN) and Y4 contributors
+# fip-prelint verdicts pinned by `just fip-prelint` (sorted; `#` lines are ignored).
+note: fip-prelint: crate `y4_fip_prelint_fixture`: 8 roots, 2 passed, 6 errors, 0 warnings, 0 notes
+warning: fip-prelint [error]: `a_integrated` is #[fip] but may allocate 1 time(s), at most 0 allowed: `a_integrated` -> `y4_alloc::integrated::IntegratedAllocator::alloc` (src/lib.rs:25): allocation: declared source `y4_alloc::integrated::IntegratedAllocator::alloc`
+warning: fip-prelint [error]: `b_reserve::<B>` is #[fip] but may allocate 1 time(s), at most 0 allowed: `b_reserve::<B>` -> `<B as y4_alloc::page_backend::PageBackend>::reserve` (src/lib.rs:37): allocation: declared source `y4_alloc::page_backend::PageBackend::reserve`
+warning: fip-prelint [error]: `d_mint::<S>` is #[fip] but may allocate 1 time(s), at most 0 allowed: `d_mint::<S>` -> `<S as y4_ipc::sel4_backend::Sel4Backend>::mint_endpoint` (src/lib.rs:43): allocation: declared source `y4_ipc::sel4_backend::Sel4Backend::mint_endpoint`
+warning: fip-prelint [error]: `e_bump` is #[fip] but may allocate 1 time(s), at most 0 allowed: `e_bump` -> `y4_alloc::bump::BumpAllocator::alloc` (src/lib.rs:31): allocation: declared source `y4_alloc::bump::BumpAllocator::alloc`
+warning: fip-prelint [error]: `f_release::<B>` is #[fip] but may free: `f_release::<B>` -> `<B as y4_alloc::page_backend::PageBackend>::release` (src/lib.rs:55): free: declared source `y4_alloc::page_backend::PageBackend::release`
+warning: fip-prelint [error]: `h_over` is #[fip(1)] but may allocate 2 time(s), at most 1 allowed: `h_over` -> `y4_alloc::bump::BumpAllocator::alloc` (src/lib.rs:67): allocation: declared source `y4_alloc::bump::BumpAllocator::alloc`; `h_over` -> `y4_alloc::bump::BumpAllocator::alloc` (src/lib.rs:67): allocation: declared source `y4_alloc::bump::BumpAllocator::alloc`

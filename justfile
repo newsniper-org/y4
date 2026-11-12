@@ -124,6 +124,40 @@ msrv:
         || { echo "[msrv] toolchain {{msrv_toolchain}} missing — rustup toolchain install {{msrv_toolchain}} --profile minimal"; exit 1; }
     cargo +{{msrv_toolchain}} check --workspace --all-targets --locked
 
+# fip-prelint gate (user decision 2026-11-12): portable-fip's MIR checker,
+# built from the pinned rev's `tools/fip-prelint` on its own toolchain
+# (rustc-dev + RUSTC_BOOTSTRAP, as upstream builds it).
+#   1. The Y4 workspace: no violation (exit status) and the per-crate
+#      summaries — roots and declared allocation / free sources — equal
+#      fip/prelint/workspace.expected.
+#   2. The fixture fip/prelint (not a workspace member): `#[fip]` roots over
+#      the declared sources of y4-alloc / y4-ipc; their verdicts equal
+#      fip/prelint/expected.txt.  Y4 has no `#[fip]` consumer yet, so without
+#      the fixture the gate would have 0 roots and could not fail.
+# A declared source is opaque: what counts is the `#[fip]` function's call
+# into the allocator, never the allocator's own internal allocation (outside
+# FIP — portable-fip docs/decisions/2026-11-01-fip-prelint.md).
+fip-prelint:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root=$(cargo metadata --format-version 1 --locked 2>/dev/null \
+        | python3 -c 'import json,sys,os; m=json.load(sys.stdin); p=[x for x in m["packages"] if x["name"]=="fip-core"]; print(os.path.dirname(os.path.dirname(os.path.dirname(p[0]["manifest_path"])))) if p else sys.exit("fip-core not in cargo metadata")')
+    tc=$(sed -n 's/^channel = "\(.*\)"$/\1/p' "$root/tools/fip-prelint/rust-toolchain.toml")
+    out=$PWD/target/fip-prelint-gate; mkdir -p "$out"
+    echo "[fip-prelint] driver from $root on $tc"
+    RUSTC_BOOTSTRAP=1 cargo +"$tc" build --locked -q --bins \
+        --manifest-path "$root/tools/fip-prelint/Cargo.toml" --target-dir "$out/driver"
+    bin=$out/driver/debug/cargo-fip-prelint
+    verdicts() { grep -E '^(warning|note): fip-prelint' "$1" | sort -u; }
+    "$bin" fip-prelint > "$out/workspace.log" 2>&1 || { cat "$out/workspace.log"; echo "✗ fip-prelint: violation in the workspace"; exit 1; }
+    verdicts "$out/workspace.log" | diff -u <(grep -v "^#" fip/prelint/workspace.expected) - \
+        || { echo "✗ fip-prelint: workspace summaries differ from fip/prelint/workspace.expected"; exit 1; }
+    cargo fmt --manifest-path fip/prelint/Cargo.toml -- --check
+    (cd fip/prelint && "$bin" fip-prelint --warn-only --locked) > "$out/fixture.log" 2>&1 || { cat "$out/fixture.log"; exit 1; }
+    verdicts "$out/fixture.log" | diff -u <(grep -v "^#" fip/prelint/expected.txt) - \
+        || { echo "✗ fip-prelint: fixture verdicts differ from fip/prelint/expected.txt"; exit 1; }
+    echo "[fip-prelint] workspace clean, fixture $(grep -c '\[error\]' fip/prelint/expected.txt) expected errors — ok"
+
 # AArch64 / RV64GC unit + doc tests of the fip crates under qemu-user.
 # Runs at idle priority (nice 19 + idle I/O class) so it never competes
 # with interactive work (user decision 2026-10-31).  Static musl binaries
@@ -211,7 +245,7 @@ proofs: verus verus-portable-fip coq
 
 # --- Hash-stamped composite gate -----------------------------------------
 #
-# Combines fmt-check + lint + test + bare-metal + msrv + proofs and skips
+# Combines fmt-check + lint + test + bare-metal + msrv + fip-prelint + proofs and skips
 # any of them whose inputs have not changed since the last green run.
 # Each step records its signature on success; the next invocation
 # short-circuits with `freshcheck`.
@@ -232,6 +266,7 @@ ci:
     @just _gate test       "$(just _rust-deps)"
     @just _gate bare-metal "$(just _rust-deps)"
     @just _gate msrv       "$(just _rust-deps)"
+    @just _gate fip-prelint "$(just _rust-deps) ./fip/prelint/Cargo.lock ./fip/prelint/expected.txt ./fip/prelint/workspace.expected"
     @just _gate proofs     "$(find proofs -type f \( -name '*.rs' -o -name '*.v' -o -name 'Cargo.toml' -o -name '_CoqProject' -o -name 'justfile' \) 2>/dev/null | sort) ./Cargo.lock ./justfile {{stamp_store}}/toolchain.txt"
 
 # What the pre-push hook runs: `ci` plus the AArch64 / RV64GC fip tests

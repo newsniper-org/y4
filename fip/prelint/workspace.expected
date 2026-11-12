@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 윤병익 (BYUNG-IK YEUN) and Y4 contributors
+# fip-prelint verdicts pinned by `just fip-prelint` (sorted; `#` lines are ignored).
+note: fip-prelint: crate `y4_alloc`: 0 roots, 0 passed, 0 errors, 0 warnings, 0 notes, 9 declared sources
+note: fip-prelint: crate `y4_ipc`: 0 roots, 0 passed, 0 errors, 0 warnings, 0 notes, 2 declared sources
+note: fip-prelint: crate `y4_scudo_sys`: 0 roots, 0 passed, 0 errors, 0 warnings, 0 notes, 5 declared sources

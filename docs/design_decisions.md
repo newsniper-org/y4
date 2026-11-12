@@ -179,8 +179,13 @@ bearer) · USIM-AKA 권한 = 전부 capability.  **단일-보유 capability 가 
     reserve`/`release` · `Sel4Backend::mint_endpoint`/`revoke_endpoint` — trait 선언에 표식) · 풀
     `alloc`/`free` · scudo FFI 진입점에 `fip::alloc_source` / `fip::free_source` — 위 「알려진
     차이」 해소.  `fip-prelint` 탐침(Y4 밖, 측정용)으로 확인: 8 루트 중 할당 · 해제 경로 6 개 오류,
-    순수 코드 · `#[fip(1)]` 1회 할당 2 개 통과; 표식 전에는 bump 풀이 거짓 통과.  `fip-prelint`
-    게이트는 여전히 두지 않는다(Y4 안 `#[fip]` 소비자 0).
+    순수 코드 · `#[fip(1)]` 1회 할당 2 개 통과; 표식 전에는 bump 풀이 거짓 통과.  원천 표식은
+    할당기 *안* 의 자체 할당을 세지 않는다 — 원천은 불투명해서 `#[fip]` 함수가 할당기를 부른 호출만
+    센다(할당기 내부 할당은 FIP 범위 밖, 사용자 원칙).  **`fip-prelint` 게이트(사용자 결정 2026-11-12):**
+    `just fip-prelint`(`ci` 게이트) — 핀한 rev 의 드라이버로 Y4 워크스페이스(위반 0, 크레이트별 루트 ·
+    선언 원천 수 = `fip/prelint/workspace.expected`)와 고정 픽스처 `fip/prelint`(위 탐침을 옮긴 것,
+    판정 = `fip/prelint/expected.txt`)를 검사; Y4 안 `#[fip]` 소비자가 0 이라 픽스처가 게이트를
+    실패할 수 있게 한다(bump 표식 하나를 지우면 실패함을 확인).
     소비자 0.  미결 · 결정 대기는 `.claude-notes/fip-isa-subcrates-open-items.md` ·
     `.claude-notes/fip-vs-portable-fip-comparison.md`.
 
@@ -264,9 +269,8 @@ bearer) · USIM-AKA 권한 = 전부 capability.  **단일-보유 capability 가 
   지연): boot §8 log-parser·PCR-replay, boot §8 root-task invariant(보류),
   key-mgmt/WWAN 복제-방지 불변식 등.
 - **Y4-FIP 강제(§2.1)**: Verus ⒜(조합자 기능 명세)는 portable-fip 채택으로 해소(Y4 게이트가
-  재검증).  남은 것: F1 의 Y4 할당 원천(`y4-alloc` API · seL4 untyped retype) 표식 —
-  portable-fip 의 사용자 선언 할당 원천(과제 G) 또는 `#[fip]` 서명/capability 검사 ·
-  `fip-prelint` 게이트(첫 소비자와 함께) · ⒝ 스택 바이트 상한.
+  재검증).  F1 의 Y4 할당 원천 표식과 `fip-prelint` 게이트는 2026-11-12 에 해소(§2.1).
+  남은 것: ⒝ 스택 바이트 상한(`fip-prelint --stack` 후보).
 - **⏳ hiu_abi.md v1.0 frozen 의존**: capability-bound partition quota,
   side-channel accelerator-internal, attestation/key-mgmt device attestation
   (SPDM), scheduler wave-aligned.

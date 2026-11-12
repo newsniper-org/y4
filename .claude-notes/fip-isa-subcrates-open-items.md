@@ -16,13 +16,17 @@
 > - **새로 생김:** `#[fip(total)]`(strict · 상한 0 · 무 panic 매크로, Verus 빌드에서 `allocates 0` ·
 >   `#[verifier::fip(strict)]`(해제 0 · 상수 스택) · `no_unwind` 생성) — facade 의 Y4-FIP 대응표에 행 추가.
 >   `fip-prelint --stack`(빌드별 바이트 상한 측정)이 생겼다 — 스택 바이트 상한 항목의 후보, 미채택.
-> - **남음:** §4-2 `Fip` 마커 · 꼬리 owned 원소 계약 · `fip-prelint` 게이트(소비자 0) · F4 고유성.
+> - **남음:** §4-2 `Fip` 마커 · 꼬리 owned 원소 계약 · F4 고유성. (`fip-prelint` 게이트는 같은 날 추가 — 아래.)
 > - **같은 날 해소 — Y4 쪽 할당 원천 선언:** `y4-alloc` · `y4-ipc` · `y4-scudo-sys` 에 `fip::export` 와
 >   `fip::alloc_source` / `fip::free_source`(seL4 retype 경계 = `PageBackend` · `Sel4Backend` trait 선언, 풀
 >   `alloc`/`free`, scudo FFI). 측정(scratchpad 탐침, `cargo fip-prelint` @ portable-fip `f714613`): export 없음 →
 >   y4-alloc 호출 전부 ⊤; export 만 → bump 풀 `alloc` 이 `#[fip]` 통과(거짓 통과), integrated 는 heapless 때문에 ⊤;
 >   표식 뒤 → 8 루트 중 6 오류(할당 4 · 해제 1 · `#[fip(1)]` 에 2회 1) · 2 통과(순수 코드 · `#[fip(1)]` 에 1회).
->   scudo FFI 표식은 직접 탐침하지 않았다(`ScudoFfiBackend` 가 원천이라 그 몸체는 열리지 않음).
+>   scudo FFI 표식은 직접 탐침하지 않았다(`ScudoFfiBackend` 가 원천이라 그 몸체는 열리지 않음). 원천은 불투명하므로
+>   할당기 내부의 자체 할당은 세지 않는다(FIP 범위 밖) — 세는 것은 `#[fip]` 함수의 할당기 호출이다.
+> - **`fip-prelint` 게이트 추가(사용자 결정 2026-11-12):** `just fip-prelint`(`ci`) — 워크스페이스 위반 0 + 요약
+>   = `fip/prelint/workspace.expected`, 탐침을 옮긴 픽스처 `fip/prelint` 판정 = `expected.txt`. 소비자 0 인 동안의
+>   공허 게이트 문제는 픽스처로 피한다. 음성 대조: bump 의 `alloc_source` 하나를 지우면 원천 9 → 8 로 실패.
 
 > **갱신 (2026-11-01) — portable-fip 채택.** 사용자 결정: portable-fip(`newsniper-org/portable-fip`, 같은 저자)을
 > 외부 의존으로 쓰고(장기적으로 Y4 안으로 흡수, 독립 저장소는 추출판), 비교 노트

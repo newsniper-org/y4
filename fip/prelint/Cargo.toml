@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 윤병익 (BYUNG-IK YEUN) and Y4 contributors
+#
+# Fixture of the `fip-prelint` gate (`just fip-prelint`): `#[fip]` roots over
+# y4-alloc / y4-ipc whose verdicts are pinned in `expected.txt`.  Y4 itself
+# has no `#[fip]` consumer yet, so without this fixture the gate would have
+# 0 roots and could not fail.  Its own workspace — not a Y4 member, never
+# shipped.
+
+[package]
+name = "y4-fip-prelint-fixture"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+y4-fip-core = { path = "../core" }
+y4-alloc = { path = "../../alloc" }
+y4-ipc = { path = "../../ipc" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fip_prelint)"] }
+
+[workspace]

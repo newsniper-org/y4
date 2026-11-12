@@ -130,6 +130,7 @@ Y4/
 │                        facade(2026-11-01): Verus 증명된 in-place 조합자(hole 자리값) ·
 │                        strict 인증서 · `#[fip]`/`#[fbip]`(실제 검사) · cfg 선택 arch 튜닝
 │                        (소비자 없음; 미결: `.claude-notes/fip-isa-subcrates-open-items.md`)
+│                        `fip/prelint/` = `just fip-prelint` 게이트 픽스처(워크스페이스 밖)
 ├── ipc/                 y4-ipc (Redox scheme + LWKT msgport hybrid)
 ├── kernel/              y4-roottask (bare-metal x86_64-unknown-none)
 ├── scudo-sys/           y4-scudo-sys (LLVM scudo C++ FFI)
@@ -259,7 +260,9 @@ WaveTensor `.local-requests-from/Y4/`); replies through
   and stages the diff so the in-repo backup ships with each commit.
   The pre-push hook is the automatic CI (2026-10-31): it runs
   `just ci-push` — fmt-check · lint · test · bare-metal (x86_64 /
-  AArch64 / RV64GC no_std crates + root task) · msrv · proofs, then the
+  AArch64 / RV64GC no_std crates + root task) · msrv · fip-prelint
+  (portable-fip's MIR checker: workspace clean + pinned verdicts of the
+  `fip/prelint` fixture, 2026-11-12) · proofs, then the
   AArch64 / RV64GC fip tests under qemu-user at idle priority — and
   blocks the push on red.  Gates are hash-stamped (inputs include
   rust-toolchain.toml, Cargo.lock, the justfile and a toolchain

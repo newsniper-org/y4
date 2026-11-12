@@ -105,7 +105,7 @@ Y4/
 │   └── phase_plan.md             Phase A → Phase E progression + entry triggers
 ├── alloc/                        y4-alloc — DragonFly SLAB + hardened backend (22 tests, +2 with `--features scudo`)
 ├── capsules/                     y4-capsules — Tock-style isolation + PCIe enum (16 tests)
-├── fip/                          y4-fip-{core,arch} — Y4-FIP definition (F1–F5) + facade over portable-fip (Verus-proved in-place combinators, strict certificates, checking `#[fip]`/`#[fbip]`, cfg-selected arch tuning); no consumers yet
+├── fip/                          y4-fip-{core,arch} — Y4-FIP definition (F1–F5) + facade over portable-fip (Verus-proved in-place combinators, strict certificates, checking `#[fip]`/`#[fbip]`, cfg-selected arch tuning); no consumers yet; `fip/prelint/` = fixture of the `fip-prelint` gate
 ├── ipc/                          y4-ipc — Redox scheme + LWKT msgport hybrid (18 tests)
 ├── kernel/                       y4-roottask — bare-metal x86_64-unknown-none ("Hello, Y4")
 ├── scudo-sys/                    y4-scudo-sys — LLVM scudo C++ FFI (4 link-smoke tests)
