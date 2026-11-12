@@ -40,7 +40,7 @@ edition = "2024"
 rust-version = "1.100"
 authors = ["윤병익 (BYUNG-IK YEUN) and Y4 contributors"]
 license = "Apache-2.0"
-repository = "https://github.com/y4-hypervisor/y4"
+repository = "https://github.com/newsniper-org/y4"
 
 # portable-fip (https://github.com/newsniper-org/portable-fip, Apache-2.0,
 # same author) — one rev for every crate; `just verus-portable-fip` re-verifies

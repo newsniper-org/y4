@@ -9,6 +9,7 @@ edition = "2024"
 rust-version = "1.100"
 authors = ["윤병익 (BYUNG-IK YEUN) and Y4 contributors"]
 license = "Apache-2.0"
+repository = "https://github.com/newsniper-org/y4"
 publish = false
 
 # Bare-metal binary: no std, custom entry point, custom link layout.
