@@ -22,6 +22,16 @@
 > 반영) · `f0061dc` 감사된 비할당 생성자(`Vec::new` · `String::new` 등의 `new`/`default`)는 할당 위치가 아님 ·
 > 문서(`41cce43` FnMut 노트, `75761b1` fip-prelint 한계 계획 — PROPOSED) · `d06a115` VSCode 설정. Y4 재검증:
 > fip-strict 7 · fip-core **56** verified, 변이 대조 거부.
+>
+> **핀 갱신 (2026-11-12, `d06a115` → `f714613`, 원격 main, 약 110 커밋 · 400 파일):** Y4 쪽 이전(MSRV
+> `beta-2026-11-05` · verus-fork `backend-pluggable-inline-beta` `904176c`)과 함께. 큰 줄기 — Verus 포크 `fip`
+> (`allocates` · `-V alloc-check` · `#[verifier::fip(strict)]`)로 재핀, 모든 Verus 실행이 `--no-cheating -V
+> alloc-check`; `strict`/`total` 등급이 Verus 계약을 생성(phase 5); `#[fip_trait]` · `#[fip_extern]` ·
+> `#[fip_cert]` · `#[fip_exclude]`; `fip-prelint` 대폭 확장(`fip::alloc_source`/`free_source` = §8-G,
+> `--stack`, Verus sidecar); riscv64 Zicbop `prefetch.r`; strict 코드는 core 함수를 절대 경로(`::core::…`)로;
+> **라이선스 `MIT OR Apache-2.0`(`9b18e50`)** — Y4(Apache-2.0)가 Apache-2.0 쪽으로 받으므로 호환. Y4 재검증
+> (verus-fork `904176c` · Z3 4.16.0, `--no-cheating -V alloc-check`, fip-macros 는 Verus 툴체인으로 빌드해
+> `--extern`): fip-strict **23** · fip-core **70** verified, 변이 대조 거부.
 
 코드 교환 범위를 정하기 위한 비교다. 결정은 사용자가 내린다. 이 문서는 사실과 측정만 정리하고,
 권고는 §8 에 따로 둔다.

@@ -96,7 +96,7 @@ Y4 main tree. See `docs/licensing.md` §2.
 | Allocator | DragonFlyBSD lock-free SLAB + LLVM scudo | BSD-3 + Apache-2.0 | Algorithmic fusion (replaces original SLUB+OpenBSD-malloc plan; see `docs/architecture.md` §Memory allocator) |
 | Bootloader | Limine (1st), GRUB2-BLS (2nd), U-Boot (3rd), coreboot (4th) | mixed | Chain-loaded only, never linked |
 | Verification | Verus, Coq, Kani | MIT / LGPL-2.1 / Apache-2/MIT | Build-time only |
-| FIP (Y4-FIP in-place blocks) | portable-fip (same author) | Apache-2.0 | cargo git dep pinned by rev, re-exported by `fip/{core,arch}`; long-term moved into Y4 |
+| FIP (Y4-FIP in-place blocks) | portable-fip (same author) | MIT OR Apache-2.0 (taken as Apache-2.0) | cargo git dep pinned by rev, re-exported by `fip/{core,arch}`; long-term moved into Y4 |
 
 **Excluded from Y4:** `systemd-boot` (boot-entry tool chain is
 systemd-tied; misaligned with Y4's BSD/Redox/Tock+Rust ecosystem),
@@ -113,7 +113,7 @@ Y4/
 ├── CONTRIBUTING.md      DCO sign-off + SPDX header rules
 ├── CLAUDE.md            this file (Claude Code project context)
 ├── Cargo.toml           workspace root
-├── rust-toolchain.toml  channel = stable (MSRV 1.99.1)
+├── rust-toolchain.toml  channel = beta-2026-11-05 (MSRV = rustc 1.100.0-beta.10, `rust-version = "1.100"`)
 ├── justfile             top-level recipes (ci / scudo-fetch / mirror-memory / ...)
 ├── docs/
 │   ├── architecture.md     canonical design memo
@@ -153,7 +153,11 @@ Y4/
 │   ├── limine/          git submodule (Limine v12.9.4)
 │   └── scudo/           pinned standalone (PIN.toml + materialised on demand)
 └── verus-fork/         git submodule — newsniper-org/verus, branch
-                         `backend-pluggable` (PR-Verus-Backend land 위치,
+                         `backend-pluggable-inline-beta` (2026-11-12 —
+                         backend-pluggable 을 포크 `fip` 위로 옮긴 것:
+                         `allocates` · `-V alloc-check` · `#[verifier::fip]`,
+                         upstream 0.2026.11.02, rustc beta-2026-11-05;
+                         이전 `backend-pluggable` = PR-Verus-Backend land 위치,
                          R3.11+R3.12+R7.3 scope 확장).  Y4 가 system verus
                          호출 X — submodule path 의 `source/target-verus/
                          release/verus` binary 호출 (proofs/verus/justfile).

@@ -14,7 +14,9 @@
 //!   `--cfg fip_cache_line="32"|"64"|"128"` 로 덮어쓴다(다른 값은 컴파일 오류).
 //! - [`per_cache_line`] — 한 줄에 담기는 `T` 개수, 최소 1(ZST 는 `usize::MAX`).
 //! - [`prefetch_read`] — 읽기 prefetch 힌트: `x86_64` `prefetcht0`, `AArch64` `PRFM`,
-//!   그 밖은 no-op.  힌트는 fault 를 내지 않으므로 어떤 포인터도 받는다.
+//!   `riscv64` Zicbop `prefetch.r`(기본 ISA 인코딩 `ori x0, rs1, 1` — Zicbop 없는
+//!   코어에서는 no-op 인 HINT), 그 밖은 no-op.  힌트는 fault 를 내지 않으므로 어떤
+//!   포인터도 받는다.
 //!
 //! P3(`docs/hw_mechanism_abstraction.md` §2 「trait 뒤의 arch-neutral 로직」): arch
 //! 차이는 이 크레이트의 상수 · 힌트에만 있고, 조합자는 `y4-fip-core` 에 있다.

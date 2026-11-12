@@ -43,6 +43,14 @@
 #                       upstream tag release/0.2026.10.18.7d82994;
 #                       rustc 1.99.1, Z3 4.16.0; old pin kept on
 #                       origin/backend-pluggable-pre-rebase-0.2026.10.18)
+#                       → `904176caf` (2026-11-12, user decision —
+#                       branch `backend-pluggable-inline-beta`: the
+#                       backend-pluggable code carried onto the fork's
+#                       `fip` branch (upstream release/0.2026.11.02.8bf68ee
+#                       + `allocates` / `-V alloc-check` /
+#                       `#[verifier::fip]`, contains portable-fip's pin
+#                       c716c2b); rustc beta-2026-11-05 (1.100.0-beta.10),
+#                       Z3 4.16.0)
 #
 # Soundness milestone:
 #   - rc.28 (sound): opaque-assert-masks-`false` P0 fix + AOT-path extension

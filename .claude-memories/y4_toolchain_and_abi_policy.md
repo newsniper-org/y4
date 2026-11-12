@@ -113,6 +113,14 @@ backends · 최신 Verus upstream 으로부터 rebase.
 check --workspace --all-targets`)와 pre-push 훅(`just ci-push`)이 집행한다. `rust-toolchain.toml` 은 여전히
 `channel = "stable"`(롤링) — 지금 stable = 1.99.1 이라 MSRV 와 같다. §3 표의 1.94 · 1.95 · 1.96 값은 당시 기록.
 
+**재판정 (2026-11-12, 사용자 지시 「MSRV: beta-2026-11-05 (1.100.0-beta.10)」)** — verus-fork 를
+`backend-pluggable-inline-beta`(`904176c`, 툴체인 `beta-2026-11-05`)로, portable-fip 을 `f714613` 으로 옮기는 묶음의
+일부. **「stable 이 하한이지 핀 아님」에서 벗어나 날짜 박힌 beta 를 핀**: `rust-toolchain.toml` `channel =
+"beta-2026-11-05"`, `rust-version = "1.100"`(Cargo 는 채널 이름을 못 받는다; 1.100.0-beta.10 rustc 가 받아들이고 1.99.1
+은 거부함을 실측), `just msrv` 의 `msrv_toolchain` 은 명시값 `"beta-2026-11-05"`(stable 1.100 이 나오면 다시
+`rust-version` 에서 끌어낸다). 이유: Verus 포크 · portable-fip `fip-prelint` 드라이버가 그 beta 위에 서 있다.
+**Why:** 사용자 결정. **How to apply:** stable 1.100 출시 뒤 `channel`·`msrv_toolchain` 을 되돌릴지 사용자에게 묻는다.
+
 ## 5. 「Y4 ABI」가 무엇을 가리키는가 — 실측 판정
 
 **`docs/hiu_abi.md` 는 그 ABI 가 **아니다**.  그리고 그 ABI 는 문서가

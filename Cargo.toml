@@ -37,7 +37,7 @@ exclude = ["proofs/verus", "kernel", "verus-fork"]
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.99.1"
+rust-version = "1.100"
 authors = ["윤병익 (BYUNG-IK YEUN) and Y4 contributors"]
 license = "Apache-2.0"
 repository = "https://github.com/y4-hypervisor/y4"
@@ -46,10 +46,10 @@ repository = "https://github.com/y4-hypervisor/y4"
 # same author) — one rev for every crate; `just verus-portable-fip` re-verifies
 # the Verus proofs of exactly this rev.  Bump all four together.
 [workspace.dependencies]
-fip-core = { git = "https://github.com/newsniper-org/portable-fip", rev = "d06a115159fe996b8fdb40eff63ea559663fd842" }
-fip-strict = { git = "https://github.com/newsniper-org/portable-fip", rev = "d06a115159fe996b8fdb40eff63ea559663fd842" }
-fip-macros = { git = "https://github.com/newsniper-org/portable-fip", rev = "d06a115159fe996b8fdb40eff63ea559663fd842" }
-fip-arch = { git = "https://github.com/newsniper-org/portable-fip", rev = "d06a115159fe996b8fdb40eff63ea559663fd842" }
+fip-core = { git = "https://github.com/newsniper-org/portable-fip", rev = "f71461358fe10be2aaaf370e94ef9ebd6fd095ca" }
+fip-strict = { git = "https://github.com/newsniper-org/portable-fip", rev = "f71461358fe10be2aaaf370e94ef9ebd6fd095ca" }
+fip-macros = { git = "https://github.com/newsniper-org/portable-fip", rev = "f71461358fe10be2aaaf370e94ef9ebd6fd095ca" }
+fip-arch = { git = "https://github.com/newsniper-org/portable-fip", rev = "f71461358fe10be2aaaf370e94ef9ebd6fd095ca" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

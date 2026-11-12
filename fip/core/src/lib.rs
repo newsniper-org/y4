@@ -37,11 +37,16 @@
 //! | F5 | `param(g = K)` · [`fip_strict::FipFn`] · [`fip_fn!`] | strict 의 `FipBound` 컴파일 시 검사 · `fip-prelint` |
 //! | Y4-FBIP | [`macro@fbip`] | 할당 원천 거부, 해제 · 재귀 허용 — 같은 뜻 |
 //! | Y4-FIP(n) | `#[fip(N)]` | 상한 N |
+//! | Y4-FIP, 고차 인자 없음 (F1–F3 + 무unwind) | `#[fip(total)]` = strict · 상한 0 · `panic_macros = false` | Verus 빌드에서 생성 계약(`allocates 0` · `#[verifier::fip(strict)]` 해제 0 · 상수 스택 · `no_unwind`), 일반 빌드는 매크로 · `fip-prelint` |
 //!
-//! **알려진 차이 (F1 의 할당 원천):** portable-fip 은 Rust 전역 할당자만 할당
-//! 원천으로 안다.  `y4-alloc` API 와 seL4 untyped retype 은 아직 표식할 수 없어서,
-//! `y4-alloc` 경로는 portable-fip 의 검사로는 F1 위반으로 잡히지 않을 수 있다
-//! (비교 문서 §6-1 — 사용자 선언 할당 원천은 portable-fip 쪽 과제 G).
+//! `#[fip(strict)]` 은 `#[fip(strict = true)]` 와 같고, Verus 빌드에서는 `allocates N`
+//! 계약을 만든다(portable-fip phase 5).  `total` 은 callable 인자를 받지 못한다.
+//!
+//! **F1 의 할당 원천:** portable-fip `fip-prelint` 은 전역 할당자 · `GlobalAlloc` /
+//! `Allocator` 구현 · C 할당 함수에 더해 `fip::alloc_source` / `fip::free_source` 로
+//! 선언한 함수를 할당 · 해제 원천으로 센다(비교 문서 §8-G 가 portable-fip 쪽에서
+//! 구현됨).  `y4-alloc` API 와 seL4 untyped retype 은 아직 그렇게 선언되지 않았으므로,
+//! 선언하기 전까지는 F1 위반으로 잡히지 않을 수 있다.
 //!
 //! ## 재수출
 //!
@@ -57,7 +62,11 @@
 //!   돌린다**(`just verus-portable-fip`).
 //! - 자리값은 `Default` 가 아니라 호출자가 주는 `hole` 이다 — capability 토큰을
 //!   자리값 때문에 만들어 낼 일이 없다.
-//! - 매크로: [`macro@fip`] · [`macro@fbip`] · [`macro@fip_impl`] · [`fip_fn!`].
+//! - 매크로: [`macro@fip`] · [`macro@fbip`] · [`macro@fip_impl`] · [`macro@fip_trait`]
+//!   (trait 메서드의 strict 계약) · [`macro@fip_extern`] · [`macro@fip_cert`] ·
+//!   [`macro@fip_exclude`](FFI 함수의 인증 · 제외) · [`fip_fn!`].  strict 코드의 핵심
+//!   함수(`core::mem::swap` 등)는 절대 경로(`::core::…`)로 써야 한다 — 지역 모듈
+//!   `core` 가 감사된 함수를 가로채지 못하게.
 //!   **strict 모드**(`#[fip(strict = true, …)]`)가 만드는 코드는 기본으로 `::fip_strict`
 //!   를 참조한다.  facade 만 무는 크레이트는 `crate = y4_fip_core::fip_strict` 인자로
 //!   이 크레이트의 재수출을 가리킨다(`#[fip]` · `#[fip_impl]` · `fip_fn!` 모두,
@@ -69,7 +78,7 @@
 //!
 //!   #[fip(strict = true, crate = y4_fip_core::fip_strict)]
 //!   pub fn swap2(a: &mut u8, b: &mut u8) {
-//!       core::mem::swap(a, b)
+//!       ::core::mem::swap(a, b)
 //!   }
 //!
 //!   let (mut a, mut b) = (1, 2);
@@ -124,7 +133,7 @@
 #![forbid(unsafe_code)]
 
 pub use fip_core::*;
-pub use fip_macros::{fbip, fip, fip_fn, fip_impl};
+pub use fip_macros::{fbip, fip, fip_cert, fip_exclude, fip_extern, fip_fn, fip_impl, fip_trait};
 pub use fip_strict;
 
 /// Y4-FIP 경로에서 다룰 타입의 marker.

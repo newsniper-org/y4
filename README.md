@@ -59,7 +59,7 @@ team.
 | Memory allocator (front) | algorithm port | DragonFlyBSD lock-free SLAB — `alloc/src/slab.rs` |
 | Memory allocator (back) | C++ via FFI **+** Rust contract twin | LLVM scudo (Apache-2.0, vendored on demand from `third_party/scudo/PIN.toml`) — `scudo-sys/`, `alloc/src/scudo_ffi.rs`, `alloc/src/hardened.rs` |
 | Driver / device isolation | Tock-style capability typing | `capsules/src/isolation.rs` |
-| Verification toolchain | build-time | Verus (Rust-native) — **`verus-fork/` git submodule** (branch `backend-pluggable`; Y4 backend patch 포함, AUR `verus-bin` 미사용), Rocq 9.x (formerly Coq), Isabelle/HOL (seL4-facing emit) |
+| Verification toolchain | build-time | Verus (Rust-native) — **`verus-fork/` git submodule** (branch `backend-pluggable-inline-beta` — 포크 `fip` 위, `allocates` / `-V alloc-check`; Y4 backend patch 포함, AUR `verus-bin` 미사용), Rocq 9.x (formerly Coq), Isabelle/HOL (seL4-facing emit) |
 
 Self-written by Y4 (Phase B already shipped):
 
@@ -94,7 +94,7 @@ Y4/
 ├── CLAUDE.md                     project context auto-loaded by Claude Code
 ├── CONTRIBUTING.md               DCO, SPDX header policy, signing
 ├── Cargo.toml                    cargo workspace root (alloc, capsules, fip/{core,arch}, ipc, scudo-sys)
-├── rust-toolchain.toml           pins channel = stable (MSRV 1.99.1)
+├── rust-toolchain.toml           pins channel = beta-2026-11-05 (MSRV = rustc 1.100.0-beta.10)
 ├── justfile                      top-level recipes (ci, scudo-fetch, mirror-memory, ...)
 ├── docs/
 │   ├── architecture.md           canonical design memo
@@ -124,7 +124,7 @@ Y4/
 │       ├── PIN.toml              upstream coordinate (commit SHA)
 │       ├── README.md             vendoring policy
 │       └── standalone/           materialised by `just scudo-fetch` (gitignored)
-├── verus-fork/                   Verus fork (git submodule, backend-pluggable) — Y4 backend patch
+├── verus-fork/                   Verus fork (git submodule, backend-pluggable-inline-beta) — Y4 backend patch
 ├── .claude-memories/             read-only mirror of Claude Code's project memory
 ├── .claude-notes/                design memos + trackers (git-tracked)
 ├── .brainstormings/              design 탐색 기록 (git-tracked)

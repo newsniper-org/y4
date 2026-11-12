@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 윤병익 (BYUNG-IK YEUN) and Y4 contributors
 #
-# Repo-wide rustc pin. Verus uses its own rustc fork via the `verus`
-# CLI; that override is local to `proofs/verus/` and does not conflict
-# with this stable pin used for everything else (kernel, ipc, alloc,
-# capsules).
+# Repo-wide rustc pin.  Since 2026-11-12 (user decision) the MSRV is the
+# dated beta `beta-2026-11-05` (rustc 1.100.0-beta.10) — the toolchain the
+# Verus fork (`backend-pluggable-inline-beta`) and portable-fip's
+# fip-prelint driver are built on — so the repo pins that beta instead of
+# `stable` until stable 1.100 ships.  `rust-version` in Cargo.toml says
+# "1.100" (Cargo takes no channel names there).
 
 [toolchain]
-channel = "stable"
+channel = "beta-2026-11-05"
 components = ["rustfmt", "clippy", "rust-src"]
 profile = "minimal"
 # Bare-metal targets for the `bare-metal` gate (x86_64 first; AArch64 and

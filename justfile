@@ -32,9 +32,11 @@ set dotenv-load := false
 # Set Y4_STAMP_STORE in your shell to relocate the stamp database.
 stamp_store := env_var_or_default("Y4_STAMP_STORE", justfile_directory() + "/.cache/stamps")
 
-# MSRV toolchain = workspace `rust-version`, padded to a full release
-# ("1.99" → "1.99.0"; "1.99.1" stays) so it names an installable toolchain.
-msrv_toolchain := `v=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' Cargo.toml | head -1); case "$v" in *.*.*) echo "$v";; *) echo "$v.0";; esac`
+# MSRV toolchain.  The workspace `rust-version` is "1.100", which no stable
+# toolchain ships yet, so the MSRV is the dated beta the repo pins
+# (user decision 2026-11-12: beta-2026-11-05 = rustc 1.100.0-beta.10).  When
+# stable 1.100 ships, derive it from `rust-version` again (padded to x.y.z).
+msrv_toolchain := "beta-2026-11-05"
 
 # Number of parallel slots for lu-par. Override with -j on the CLI:
 #     just par-build j=16
@@ -218,8 +220,9 @@ proofs: verus verus-portable-fip coq
 # outputs, third_party/, proofs/verus/ and verus-fork/ (not workspace
 # members), plus rust-toolchain.toml, Cargo.lock, kernel/Cargo.lock, this
 # justfile and a toolchain fingerprint (`rustc -Vv` · `cargo -V` · the
-# MSRV toolchain) — so a `stable` bump re-runs the gates even when no
-# source changed.
+# MSRV toolchain · the verus-fork commit and `verus --version` · Z3) — so a
+# toolchain or Verus bump re-runs the gates even when no source changed
+# (before 2026-11-12 a fork-only bump left the proofs gate stamped fresh).
 
 ci:
     @mkdir -p {{stamp_store}}
@@ -243,7 +246,7 @@ _rust-deps:
 # Record the active toolchains so a toolchain change invalidates the gates.
 _toolchain-fingerprint:
     @mkdir -p {{stamp_store}}
-    @{ rustc -Vv; cargo -V; echo "msrv: {{msrv_toolchain}}"; rustc +{{msrv_toolchain}} -V 2>/dev/null || echo "msrv toolchain missing"; } > {{stamp_store}}/toolchain.txt.new
+    @{ rustc -Vv; cargo -V; echo "msrv: {{msrv_toolchain}}"; rustc +{{msrv_toolchain}} -V 2>/dev/null || echo "msrv toolchain missing"; echo "verus-fork: $(git -C verus-fork rev-parse HEAD 2>/dev/null)"; verus-fork/source/target-verus/release/verus --version 2>/dev/null || echo "verus binary missing"; z3 --version 2>/dev/null; } > {{stamp_store}}/toolchain.txt.new
     @cmp -s {{stamp_store}}/toolchain.txt.new {{stamp_store}}/toolchain.txt 2>/dev/null \
         && rm {{stamp_store}}/toolchain.txt.new \
         || mv {{stamp_store}}/toolchain.txt.new {{stamp_store}}/toolchain.txt

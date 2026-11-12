@@ -7,6 +7,17 @@
 > 해소됐고, 브랜치는 main 으로 port 됐다(브랜치는 유지). `fip/` 는 CLAUDE.md §5 ·
 > README 레이아웃에 등재했다(§3-3 일부). 나머지 항목은 미결 그대로다.
 
+> **갱신 (2026-11-12) — 툴체인 · Verus · portable-fip 이전.** 사용자 결정: MSRV = `beta-2026-11-05`(rustc
+> 1.100.0-beta.10), verus-fork = `backend-pluggable-inline-beta`(`904176c`, `allocates` · `-V alloc-check` ·
+> `#[verifier::fip]` 를 가진 포크 `fip` 위), portable-fip = `f714613`.
+> - **해소:** riscv64 `prefetch.r` — fip-arch 가 Zicbop `prefetch.r` 을 기본 ISA 인코딩 `ori x0, rs1, 1`(HINT)로 낸다
+>   (`3227087`). F1 할당 원천 차이 — portable-fip `fip-prelint` 이 `fip::alloc_source` / `fip::free_source` 선언을
+>   받는다(과제 G 구현; `y4-alloc` · seL4 retype 은 아직 선언 안 함 — 첫 `#[fip]` 소비자와 함께 할 일).
+> - **새로 생김:** `#[fip(total)]`(strict · 상한 0 · 무 panic 매크로, Verus 빌드에서 `allocates 0` ·
+>   `#[verifier::fip(strict)]`(해제 0 · 상수 스택) · `no_unwind` 생성) — facade 의 Y4-FIP 대응표에 행 추가.
+>   `fip-prelint --stack`(빌드별 바이트 상한 측정)이 생겼다 — 스택 바이트 상한 항목의 후보, 미채택.
+> - **남음:** §4-2 `Fip` 마커 · 꼬리 owned 원소 계약 · `fip-prelint` 게이트(소비자 0) · F4 고유성.
+
 > **갱신 (2026-11-01) — portable-fip 채택.** 사용자 결정: portable-fip(`newsniper-org/portable-fip`, 같은 저자)을
 > 외부 의존으로 쓰고(장기적으로 Y4 안으로 흡수, 독립 저장소는 추출판), 비교 노트
 > `fip-vs-portable-fip-comparison.md` §8 의 **A · B · C · D 전부** 채택, `y4-fip-*` 는 **얇은 facade**

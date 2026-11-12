@@ -168,7 +168,13 @@ bearer) · USIM-AKA 권한 = 전부 capability.  **단일-보유 capability 가 
     재검증 fip-core 51 verified.  핀 갱신(2026-11-01, `d06a115`): `_st` 변형의 상태 불변식 · 이름
     붙은 trace(명세만, 서명 그대로), strict 코드의 `crate = ..` 경로(facade 만 무는 크레이트 —
     `crate = y4_fip_core::fip_strict`), 할당하지 않는 생성자(`Vec::new` 등) 허용, MSRV 1.99.1 —
-    재검증 fip-core 56 verified.
+    재검증 fip-core 56 verified.  핀 갱신(2026-11-12, `f714613` — Y4 MSRV `beta-2026-11-05` ·
+    verus-fork `backend-pluggable-inline-beta` 이전과 함께): Verus 포크 `allocates` 로 재핀(`--no-cheating
+    -V alloc-check`), `#[fip(total)]` 등급(Verus 빌드에서 `allocates 0` · 해제 0 · 상수 스택 ·
+    `no_unwind` 생성 — facade 대응표에 행), `#[fip_trait]` · `#[fip_extern]` · `#[fip_cert]` ·
+    `#[fip_exclude]` 재수출, `fip-prelint` 의 `fip::alloc_source` / `free_source`(위 「알려진 차이」의
+    portable-fip 쪽 과제 G 구현 — Y4 쪽 선언은 아직), riscv64 Zicbop `prefetch.r`, 라이선스
+    `MIT OR Apache-2.0` — 재검증 fip-strict 23 · fip-core 70 verified.
     소비자 0.  미결 · 결정 대기는 `.claude-notes/fip-isa-subcrates-open-items.md` ·
     `.claude-notes/fip-vs-portable-fip-comparison.md`.
 

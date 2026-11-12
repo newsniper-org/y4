@@ -85,8 +85,8 @@ _check-verus:
         echo "    git submodule update --init verus-fork"; \
         echo "    cd verus-fork/source"; \
         echo "    ./tools/get-z3.sh    # Z3 4.16.0 — or: ln -s \"\$(command -v z3)\" z3  (system Z3 4.16.0)"; \
-        echo "    rustup toolchain install 1.99.1"; \
-        echo "    rustup component add rustc-dev llvm-tools --toolchain 1.99.1"; \
+        echo "    rustup toolchain install beta-2026-11-05"; \
+        echo "    rustup component add rustc-dev llvm-tools --toolchain beta-2026-11-05"; \
         echo "    source ../tools/activate.fish     # or .sh / .bat / .ps1"; \
         echo "    vargo build --release"; \
         echo ""; \
@@ -128,16 +128,32 @@ verify-portable-fip: _check-verus _check-z3
     echo "[portable-fip] ${rev:0:7} at $root"
     out={{justfile_directory()}}/target/portable-fip; rm -rf "$out"; mkdir -p "$out"
     export VERUS_Z3_PATH={{_z3}} VERUS_SINGULAR_PATH={{_singular}}
+    # portable-fip's gate flags (since f714613): no trusted items, and `allocates`
+    # bounds checked by the fork's `-V alloc-check` — an importing crate needs the
+    # imported crate's export from a run with the same flags.
+    flags="--no-cheating -V alloc-check"
     strict="--import fip_strict=$out/fip_strict.vir --extern fip_strict=$out/libfip_strict.rlib"
-    {{_verus}} --crate-type=lib --crate-name fip_strict --no-cheating "$root/crates/fip-strict/src/lib.rs" \
-        --export "$out/fip_strict.vir" --compile --out-dir "$out" 2>&1 | grep -E 'verification results' | sed 's/^/[fip-strict] /'
-    {{_verus}} --crate-type=lib --no-cheating "$root/crates/fip-core/src/lib.rs" $strict \
+    # fip-core's functions carry `#[fip_macros::fip(strict ..)]`/`(total)` in the Verus
+    # build too (the macro generates their `requires`/`allocates`/`no_unwind`), so
+    # fip-macros is built as a proc-macro with the Verus toolchain.
+    tc=$({{_verus}} --version | awk '/Toolchain/ {print $2}')
+    (cd "$root" && cargo +"$tc" build --locked -q -p fip-macros --target-dir "$out/macros")
+    # cargo ≤ 1.99 puts it in debug/deps/, cargo 1.100's build-dir layout in
+    # debug/build/<pkg>/<hash>/out/ (portable-fip 0d0b3a6 looks in both).
+    shopt -s nullglob; c=("$out"/macros/debug/deps/libfip_macros-*.so "$out"/macros/debug/build/*/*/out/libfip_macros-*.so); shopt -u nullglob
+    [ "${#c[@]}" = 1 ] || { echo "✗ expected one libfip_macros-*.so under $out/macros, found ${#c[@]}: ${c[*]:-none}"; exit 1; }
+    so=${c[0]}
+    macros="--extern fip_macros=$so -L $(dirname "$so")"
+    {{_verus}} --crate-type=lib --crate-name fip_strict $flags "$root/crates/fip-strict/src/lib.rs" \
+        --export "$out/fip_strict.vir" --compile --out-dir "$out" > "$out/strict.log" 2>&1 || { cat "$out/strict.log"; exit 1; }
+    grep -E 'verification results:: [0-9]+ verified, 0 errors' "$out/strict.log" | sed 's/^/[fip-strict] /'
+    {{_verus}} --crate-type=lib --crate-name fip_core $flags "$root/crates/fip-core/src/lib.rs" $strict $macros \
         > "$out/core.log" 2>&1 || { cat "$out/core.log"; exit 1; }
     grep -E 'verification results:: [0-9]+ verified, 0 errors' "$out/core.log" | sed 's/^/[fip-core] /'
     cp -r "$root/crates/fip-core" "$out/mutant"
     sed -i '/^pub fn compact</,/^}/ s/^                swap_lt(xs, w, r);$//' "$out/mutant/src/slice.rs"
     if cmp -s "$root/crates/fip-core/src/slice.rs" "$out/mutant/src/slice.rs"; then echo "✗ mutant did not apply"; exit 1; fi
-    if {{_verus}} --crate-type=lib --no-cheating "$out/mutant/src/lib.rs" $strict > "$out/mutant.log" 2>&1; then
+    if {{_verus}} --crate-type=lib --crate-name fip_core $flags "$out/mutant/src/lib.rs" $strict $macros > "$out/mutant.log" 2>&1; then
         echo "✗ mutant (compact without swap) verified — the gate cannot fail"; exit 1
     fi
     grep -Eq 'verification results:: .* [1-9][0-9]* errors' "$out/mutant.log" \
