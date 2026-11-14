@@ -236,7 +236,10 @@ coq:
 # Re-verify the Verus proofs of the pinned portable-fip rev (the rev in
 # Cargo.lock — source from cargo's git checkout) with Y4's verus-fork on the
 # Z3 backend (system Z3 4.16.0), plus one negative control so the gate can
-# fail (user decision 2026-11-01).
+# fail (user decision 2026-11-01).  Since 2026-11-14 it also compiles the
+# y4-fip-core facade under Verus and runs the `NoDeallocDrop` probes
+# (`proofs/verus/fip-probes/`): accepted / rejected with the facade loaded,
+# so a re-export of the marker (fail-open in verus-fork) turns the gate red.
 verus-portable-fip:
     cd proofs/verus && just verify-portable-fip
 
@@ -267,7 +270,7 @@ ci:
     @just _gate bare-metal "$(just _rust-deps)"
     @just _gate msrv       "$(just _rust-deps)"
     @just _gate fip-prelint "$(just _rust-deps) ./fip/prelint/Cargo.lock ./fip/prelint/expected.txt ./fip/prelint/workspace.expected"
-    @just _gate proofs     "$(find proofs -type f \( -name '*.rs' -o -name '*.v' -o -name 'Cargo.toml' -o -name '_CoqProject' -o -name 'justfile' \) 2>/dev/null | sort) ./Cargo.lock ./justfile {{stamp_store}}/toolchain.txt"
+    @just _gate proofs     "$(find proofs -type f \( -name '*.rs' -o -name '*.v' -o -name 'Cargo.toml' -o -name '_CoqProject' -o -name 'justfile' \) 2>/dev/null | sort) ./fip/core/src/lib.rs ./fip/core/Cargo.toml ./Cargo.lock ./justfile {{stamp_store}}/toolchain.txt"
 
 # What the pre-push hook runs: `ci` plus the AArch64 / RV64GC fip tests
 # under qemu-user at idle priority (hash-gated like the rest).

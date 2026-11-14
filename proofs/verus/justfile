@@ -148,7 +148,7 @@ verify-portable-fip: _check-verus _check-z3
         --export "$out/fip_strict.vir" --compile --out-dir "$out" > "$out/strict.log" 2>&1 || { cat "$out/strict.log"; exit 1; }
     grep -E 'verification results:: [0-9]+ verified, 0 errors' "$out/strict.log" | sed 's/^/[fip-strict] /'
     {{_verus}} --crate-type=lib --crate-name fip_core $flags "$root/crates/fip-core/src/lib.rs" $strict $macros \
-        > "$out/core.log" 2>&1 || { cat "$out/core.log"; exit 1; }
+        --export "$out/fip_core.vir" --compile --out-dir "$out" > "$out/core.log" 2>&1 || { cat "$out/core.log"; exit 1; }
     grep -E 'verification results:: [0-9]+ verified, 0 errors' "$out/core.log" | sed 's/^/[fip-core] /'
     cp -r "$root/crates/fip-core" "$out/mutant"
     sed -i '/^pub fn compact</,/^}/ s/^                swap_lt(xs, w, r);$//' "$out/mutant/src/slice.rs"
@@ -159,6 +159,24 @@ verify-portable-fip: _check-verus _check-z3
     grep -Eq 'verification results:: .* [1-9][0-9]* errors' "$out/mutant.log" \
         || { echo "✗ mutant failed for another reason"; cat "$out/mutant.log"; exit 1; }
     echo "[portable-fip] negative control rejected — ok"
+    # Y4 names `vstd::alloc_check::NoDeallocDrop` directly (F2's drop side, user
+    # decision 2026-11-14; y4-fip-core docs).  verus-fork's MIR check finds that
+    # marker by its *visible* path (`fip_mir.rs:816`), so a loaded crate that
+    # re-exports it turns the check off — measured fail-open.  Compile the
+    # facade under Verus and run both probes with it loaded.
+    core="--import fip_core=$out/fip_core.vir --extern fip_core=$out/libfip_core.rlib -L $out"
+    {{_verus}} --crate-type=lib --crate-name y4_fip_core $flags ../../fip/core/src/lib.rs $strict $core $macros \
+        --export "$out/y4_fip_core.vir" --compile --out-dir "$out" > "$out/y4.log" 2>&1 || { cat "$out/y4.log"; exit 1; }
+    y4="--import y4_fip_core=$out/y4_fip_core.vir --extern y4_fip_core=$out/liby4_fip_core.rlib"
+    {{_verus}} --crate-type=lib --crate-name no_dealloc_pos $flags fip-probes/no_dealloc_pos.rs $strict $core $y4 $macros \
+        > "$out/nd-pos.log" 2>&1 || { echo "✗ NoDeallocDrop positive probe failed"; cat "$out/nd-pos.log"; exit 1; }
+    if {{_verus}} --crate-type=lib --crate-name no_dealloc_neg $flags fip-probes/no_dealloc_neg.rs $strict $core $y4 $macros \
+        > "$out/nd-neg.log" 2>&1; then
+        echo "✗ NoDeallocDrop on a Box-holding type was accepted — the F2 marker check is off"; exit 1
+    fi
+    grep -q 'this `NoDeallocDrop` impl is not accepted' "$out/nd-neg.log" \
+        || { echo "✗ NoDeallocDrop negative probe failed for another reason"; cat "$out/nd-neg.log"; exit 1; }
+    echo "[portable-fip] NoDeallocDrop probes (facade loaded): accepted / rejected — ok"
 
 # Verify with the adsmt backend (lu-smt).
 # - Sound (rc.28+): all paths (baseline / --aot-load / --jit-trace-load)

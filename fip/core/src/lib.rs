@@ -42,6 +42,34 @@
 //! `#[fip(strict)]` 은 `#[fip(strict = true)]` 와 같고, Verus 빌드에서는 `allocates N`
 //! 계약을 만든다(portable-fip phase 5).  `total` 은 callable 인자를 받지 못한다.
 //!
+//! **F2 의 drop 쪽 — `vstd::alloc_check::NoDeallocDrop` 를 직접 쓴다**(사용자 결정
+//! 2026-11-14 — 옛 선언용 marker `Fip` 를 지우고 대신한다).  verus-fork `-V alloc-check`
+//! 는 `#[verifier::fip]` 함수가 정상 반환 경로에서 drop 하는 값이 drop glue 가 없거나 이
+//! 트레이트를 구현할 것을 요구하고, `unsafe impl NoDeallocDrop for X` 는 「`X` 가 `Box`
+//! 가 아니고, 자기 `Drop` 이 있으면 `#[verifier::fip]` 이고, 필드마다 drop glue 가 없거나
+//! `NoDeallocDrop`」일 때만 받는다(verus-fork `904176c` `source/vstd/alloc_check.rs:142-153`
+//! · `source/rust_verify/src/fip_mir.rs:281-283`, 컴파일된 MIR 위 — unwind 경로는 밖).
+//! 상위 트레이트 `AllocFreeDrop` 이 F1 의 drop 쪽이다.  Verus 전용이라 `verus!` 안에서
+//! `vstd::alloc_check::NoDeallocDrop` 경로로 쓴다:
+//!
+//! ```ignore
+//! verus! {
+//!     unsafe impl vstd::alloc_check::AllocFreeDrop for Handle {}
+//!     unsafe impl vstd::alloc_check::NoDeallocDrop for Handle {}
+//! }
+//! ```
+//!
+//! **이 크레이트는 그것을 재수출하지 않는다 — 재수출하면 검사가 꺼진다.** verus-fork 의
+//! MIR 검사는 마커를 `tcx.def_path_str(..) == "vstd::alloc_check::NoDeallocDrop"` 로 찾는데
+//! (`fip_mir.rs:816`; `FipAllocator` · `FipStrictAllocator` 도 `:32` · `:35`), 그 트레이트를
+//! 공개 재수출하는 크레이트가 로드되면 보이는 경로가 바뀌어 마커를 못 찾는다.  측정
+//! (2026-11-14, 이 크레이트에 `pub use vstd::alloc_check::NoDeallocDrop;` 를 두고 vstd 경로로
+//! 쓴 탐침): `Box<u64>` 필드 타입의 `unsafe impl NoDeallocDrop` 이 **받아들여지고**(fail-open)
+//! `T: NoDeallocDrop` 인 값의 drop 은 거부됐다.  재수출이 없으면 같은 탐침이 각각 거부 ·
+//! 통과한다.  `AllocFreeDrop` 은 vir 쪽에서 정규 경로로 비교하므로 portable-fip 의 재수출이
+//! 안전하다.  verus-fork 가 그 비교를 고치기 전에는 어느 의존 크레이트도 이 셋을 재수출하면
+//! 안 된다(portable-fip `f714613` 은 셋 다 재수출하지 않는다).
+//!
 //! **F1 의 할당 원천:** portable-fip `fip-prelint` 은 전역 할당자 · `GlobalAlloc` /
 //! `Allocator` 구현 · C 할당 함수에 더해 `fip::alloc_source` / `fip::free_source` 로
 //! 선언한 함수를 할당 · 해제 원천으로 센다(비교 문서 §8-G 가 portable-fip 쪽에서
@@ -140,15 +168,6 @@
 pub use fip_core::*;
 pub use fip_macros::{fbip, fip, fip_cert, fip_exclude, fip_extern, fip_fn, fip_impl, fip_trait};
 pub use fip_strict;
-
-/// Y4-FIP 경로에서 다룰 타입의 marker.
-///
-/// **선언용**이다 — 구현체 · bound · 매크로 연동이 없고, 이 트레이트를 구현해도
-/// 컴파일러가 확인하는 의무는 없다.  portable-fip 의 [`fip_strict::FipBound`]
-/// (호출 가능 값의 할당 상한)와는 뜻이 다르다.  형태(`unsafe trait` 로 F2 의무를
-/// 걸지, 제거할지)는 결정 대기다(`.claude-notes/fip-isa-subcrates-open-items.md`
-/// §4-2).
-pub trait Fip {}
 
 #[cfg(test)]
 mod tests {

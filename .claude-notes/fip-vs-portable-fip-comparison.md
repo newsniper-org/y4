@@ -92,7 +92,7 @@
 | `fip_map!(slice, f)` — `FnMut`, `Default` | `map_in_place(xs, hole, f: Fn(T) -> T) -> T`, `strict::map_in_place` | 원소별 값 변환, 클로저 1 회 바인딩 | `FnMut` vs `Fn`(Y4 테스트 `fip_map_threads_closure_state` 같은 상태 전달은 portable-fip 에서 불가); `Default` vs `hole` |
 | — | `swap(xs, i, j)`, `replace` | | Y4 에 없음 |
 | — | `fip_alloc::refill(Box<T>, T) -> (Box<T>, T)` | | Y4 에 없음 (FP² reuse credit 의 명시적 대응) |
-| `trait Fip {}` (빈 marker, 결정 대기 §4-2) | `unsafe trait FipBound` (호출 가능 값의 할당 상한) | | 뜻이 다름 — 같은 것을 대체하지 않음 |
+| ~~`trait Fip {}`~~ (빈 marker — 2026-11-14 삭제, 대신 verus-fork `vstd::alloc_check::NoDeallocDrop` 를 직접 씀, open-items §4-2) | `unsafe trait FipBound` (호출 가능 값의 할당 상한) | | 뜻이 다름 — 같은 것을 대체하지 않음 |
 
 ---
 

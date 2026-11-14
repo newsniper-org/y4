@@ -49,6 +49,23 @@
 >     impl 은 `unsafe` 라 `#![forbid(unsafe_code)]` 크레이트에는 쓸 수 없다(portable-fip 과 같은 제약) · `NoDeallocDrop`
 >     은 portable-fip 이 아직 쓰지 않으므로 Y4 가 먼저 쓰게 된다.
 
+> **갱신 (2026-11-14, 둘째) — §4-2 결정 · 재수출 결함 측정.** 사용자 결정: 「`NoDeallocDrop`을 직접 쓰도록 하는 게 좋겠어.」(ⓑ).
+> - `y4-fip-core` 의 `Fip` 를 지웠다. F2 의 drop 쪽은 `verus!` 안에서 `vstd::alloc_check::NoDeallocDrop` 경로로 직접 쓴다
+>   (crate 문서). facade 는 그것을 **재수출하지 않는다.**
+> - **측정 — 재수출하면 검사가 꺼진다(fail-open).** 처음에는 portable-fip 의 `AllocFreeDrop` 과 같은 꼴(Verus 아래 재수출 ·
+>   평범한 빌드에서 빈 블랭킷)로 두고 Verus 로 탐침했다(scratch — fip-strict · fip-core export 뒤 facade 를 Verus 로 컴파일).
+>   facade 를 거친 이름 · vstd 경로 이름 모두, facade 가 로드되면 `Box<u64>` 필드 타입의 `unsafe impl NoDeallocDrop` 이
+>   **받아들여지고** `consume<T: NoDeallocDrop>` 의 drop 은 거짓 거부됐다. 재수출이 없으면 같은 탐침이 거부 · 통과다.
+>   원인: verus-fork 의 MIR 검사가 마커를 `tcx.def_path_str(*d) == MARKER` 로 찾는다(`source/rust_verify/src/fip_mir.rs:816`;
+>   `FipAllocator` · `FipStrictAllocator` 도 `:32` · `:35`) — `def_path_str` 은 보이는 경로를 내므로 공개 재수출이 있으면 문자열이
+>   바뀐다(마지막 단계는 추론 — 결과는 측정). vir 쪽(`source/rust_verify/src/query.rs:789` · `source/vir/src/alloc_check.rs:169`
+>   등)은 정규 경로라 `AllocFreeDrop` 재수출(portable-fip)은 안전하다. portable-fip `f714613` 은 셋 다 재수출하지 않는다.
+> - **게이트:** `just verify-portable-fip` 가 facade 를 Verus 로 컴파일하고 `proofs/verus/fip-probes/no_dealloc_{pos,neg}.rs` 를
+>   facade 를 로드한 채 돌린다(받음 / 「this `NoDeallocDrop` impl is not accepted」). 음성 대조: facade 에 재수출 한 줄을
+>   넣으면 게이트가 실패한다(측정). `proofs` 게이트 해시 입력에 `fip/core/src/lib.rs` · `Cargo.toml` 을 더했다.
+> - **verus-fork 쪽 결함(미수정):** 마커 조회를 정규 경로 비교로 바꾸는 것(예: 크레이트 이름 `vstd` + def path)은 포크의
+>   일이다 — 고치기 전에는 Y4 의 어느 크레이트도 그 셋을 재수출하지 않는다.
+
 > **갱신 (2026-11-12) — 툴체인 · Verus · portable-fip 이전.** 사용자 결정: MSRV = `beta-2026-11-05`(rustc
 > 1.100.0-beta.10), verus-fork = `backend-pluggable-inline-beta`(`904176c`, `allocates` · `-V alloc-check` ·
 > `#[verifier::fip]` 를 가진 포크 `fip` 위), portable-fip = `f714613`.
@@ -219,7 +236,7 @@
 1. ~~**aarch64/riscv64 크레이트를 지금 워크스페이스에 둘지.**~~ — **닫힘**: 둔다(2026-10-31 (6) · 2026-11-14 재확인 · D2 예외 기록 — 위 2026-11-14 갱신).
    - D2(x86_64 first)와 `hw_mechanism_abstraction.md` §5 3단계(「타 arch backend 는 그 form-factor 착수 시」)와 긴장한다.
    - 갈래: 명시적 예외로 승인해 D2/CLAUDE.md §8 에 기록 / form-factor 착수까지 워크스페이스에서 뺌.
-2. **`Fip` 마커 트레이트의 뜻.** — 사실 확인 완료(위 2026-11-14 갱신: 뜻 = verus-fork `NoDeallocDrop`); 형태 ⓐ/ⓑ/ⓒ 결정 대기.
+2. ~~**`Fip` 마커 트레이트의 뜻.**~~ — **닫힘**(2026-11-14): `Fip` 삭제 · verus-fork `vstd::alloc_check::NoDeallocDrop` 를 직접 씀(ⓑ) — 위 2026-11-14 갱신 「§4-2 결정」.
    - 지금은 구현체·bound·`#[fip]` 연동 모두 0이고, 안전 트레이트라 의무도 없다.
    - 갈래: 「소유 heap 포인터 없음 / free 하는 Drop 없음」 같은 뜻을 정해 `unsafe trait` + derive 로 / 정의될 때까지 제거.
 3. **capability 타입과 `T: Default` 요구의 충돌.**
