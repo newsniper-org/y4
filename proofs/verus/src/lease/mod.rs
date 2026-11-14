@@ -38,10 +38,18 @@
 //!   (`boot_bind_outcome`, p0 < `n_parts`) and the same-value probe
 //!   (`probe_outcome`), and the `[6]` gate (`docs/hiu_abi.md` §2.4 step 3 ·
 //!   §2.5 step 6 · §2.7, `e-defined.typ:332`).
+//! - `version` — device identification: the `0xFFC` version word
+//!   `version_verdict` (major == 1 only; the first real-device binding at
+//!   exactly `0x0001_0000`, a later minor only after Y4 cross-checked it;
+//!   feature gate `feature_ok`), the `0xFF8` HIU_SHAPE decode
+//!   `hiu_shape_verdict`, and the read-order verdict `ident_action` over
+//!   `0xFFC` → `0xFF8` → `0xF0C` (`docs/hiu_abi.md` §1.4 · §6,
+//!   `03-hiu.typ:1650-1652` · `e-defined.typ:505`).
 
 pub mod active_part;
 pub mod lbid;
 pub mod lnid;
 pub mod nonce;
 pub mod step;
+pub mod version;
 pub mod window;

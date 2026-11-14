@@ -31,7 +31,7 @@ if a change crosses into WaveTensor's RTL ABI.
 capability 스키마의 입력. 모든 하드웨어 의존 코드는 mock 뒤로 격리.
 
 5개 Phase B 단계 모두 그린:
-1. `proofs/` Verus + Rocq + Isabelle 하네스 (181 verified, 0 errors — 스냅샷; `just verus` 권위)
+1. `proofs/` Verus + Rocq + Isabelle 하네스 (212 verified, 0 errors — 스냅샷; `just verus` 권위)
 2. `boot/` Limine v12.9.4 + seL4 16.0.0 → QEMU `qemu-smoke` PASS
 3. `ipc/` (18 tests) + `alloc/` (22 tests, +2 with `--features scudo`)
    Rust 크레이트 + Verus refinement proof
@@ -47,8 +47,8 @@ capability 스키마의 입력. 모든 하드웨어 의존 코드는 mock 뒤로
 그 커밋은 `0xF0C` FP_SHAPE 배선과 함께이거나 그 뒤다(`docs/hiu_abi.md` §0). 판 값 커밋 W8 `40de875`
 (2026-10-26)로 장치는 `0xFFC` = `0x0001_0000` · `0xF0C` = `0x0100_400A` 를 내고, Y4 가 2026-10-27 에 RTL diff 와
 장치 값을 대조했다(판 0 은 여전히 레이아웃을 약속하지 않는다 — `docs/glossary.md` §10). 그래서 `hiu/` mock-HIU 와
-lease 런타임(Phase C)은 착수할 수 있고, *실장치* 결속은 Y4 쪽의 플랫폼 레지스트리 항목 · 판 워드 Verus 명세 ·
-`hiu/` 를 기다린다.
+lease 런타임(Phase C)은 착수할 수 있고, *실장치* 결속은 Y4 쪽의 플랫폼 레지스트리 항목 · `hiu/` 를
+기다린다(판 워드 Verus 명세는 2026-11-14 착지 — `proofs/verus/src/lease/version.rs`).
 
 전체 Phase A → Phase E 진행은 `docs/phase_plan.md` 참조.
 

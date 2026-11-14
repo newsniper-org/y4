@@ -38,6 +38,7 @@
 //!     ├── step.rs       FP_PROG/FP_BIND/FP_SHAPE + step slot ledger + FP gate
 //!     ├── nonce.rs      FAULT_STATUS[12] origin attribution
 //!     ├── window.rs     global configuration window verdict (W = [5][6][7][15])
+//!     ├── version.rs    0xFFC version word + 0xFF8 shape + binding verdict
 //!     └── active_part.rs  0xE14 switch / boot / probe readback classification
 //! ```
 //!

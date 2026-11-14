@@ -30,7 +30,10 @@ arch 는 해당 형상(핸드헬드/SoC) 작업 시작 시 추가.
 UltraScale+ 를 성능 fabric 으로 유지 — 보드는 미정.)
 **How to apply:** 모든 빌드 타겟/CI matrix 가 x86_64 only. cross-arch
 generic abstraction 은 미리 만들지 말 것 — Phase B 후반 형상 분기 시 그때
-도입.
+도입.  **명시적 예외 (사용자 결정 2026-10-31, 2026-11-14 재확인):** Y4-FIP arch
+튜닝 `fip/arch`(x86_64 · AArch64 · RV64, cfg 선택)는 세 arch 모두 워크스페이스에
+두고 `bare-metal` · `fip-qemu` 게이트로 지킨다 — CLAUDE.md §8 ·
+`hw_mechanism_abstraction.md` §5 3단계에 기록.
 
 **D3 — 외부 의존 통합:** **hybrid** — non-Rust upstream (seL4, Limine,
 필요 시 NetBSD rump) 은 `git submodule` 로 `third_party/`. Tock 의 Rust
