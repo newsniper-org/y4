@@ -97,7 +97,10 @@ deliverable 이다:
 1. 새 하드웨어 메커니즘 식별 → §2 registry 에 (추상 계약, realization) 쌍 추가.
 2. 추상 계약을 trait/ABI 로 정의(backend-중립 표면).
 3. 첫 backend 는 현재 form-factor(§D2: x86_64)에서 구현; 타 arch backend 는
-   그 form-factor 작업 개시 때.
+   그 form-factor 작업 개시 때.  **명시적 예외**(사용자 결정 2026-10-31, 2026-11-14
+   재확인): Y4-FIP arch 튜닝 `fip/arch`(x86_64 · AArch64 · RV64 를 `cfg(target_arch)`
+   로 고름)는 세 arch 모두 워크스페이스에 둔다 — 하드웨어 메커니즘 backend 가 아니라
+   form-factor 코드가 없는 말단 크레이트이고, `bare-metal` · `fip-qemu` 게이트가 지킨다.
 4. 보안 관련이면 §1 규칙 3(provenance 보고) 준수 — realization 을 attestable
    하게 노출.
 

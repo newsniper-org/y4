@@ -234,6 +234,13 @@ WaveTensor `.local-requests-from/Y4/`); replies through
   parallel execution. Sub-trees may have their own `justfile`.
 - **Target architecture:** **x86_64 first** (Phase B). Other arches
   (aarch64 for handheld/SoC) added when their form factor work begins.
+  **Explicit exception (user decision 2026-10-31, reaffirmed
+  2026-11-14):** the Y4-FIP arch tuning (`fip/arch` — x86_64 · AArch64 ·
+  RV64, cfg-selected) stays in the workspace for all three arches, gated
+  by `bare-metal` (AArch64 / RV64GC no_std builds) and `fip-qemu`
+  (qemu-user tests).  It is a leaf crate with no form-factor code; other
+  arch *backends* (`hw_mechanism_abstraction.md` §5 step 3) still wait for
+  their form factor.
 - **External dependencies:** **hybrid** — non-Rust upstream
   (seL4, Limine) as `git submodule` under `third_party/`; Rust crates
   reused from upstream (Tock parts, etc.) via cargo `[patch.crates-io]`
@@ -251,8 +258,9 @@ WaveTensor `.local-requests-from/Y4/`); replies through
   (`hiu/`, lease runtime) deferred until `docs/hiu_abi.md` was `v1.0
   frozen` — done 2026-10-22; the WaveTensor version-value commit
   (`40de875`) landed and Y4 checked the device values on 2026-10-27, so
-  real-device binding now waits only on Y4's platform registry entry,
-  the version-word Verus spec and `hiu/`.
+  real-device binding now waits only on Y4's platform registry entry
+  and `hiu/` (the version-word Verus spec landed 2026-11-14,
+  `proofs/verus/src/lease/version.rs`).
 - **Git hooks:** `tools/git-hooks/` is committed. Fresh clones must run
   `just install-hooks` once to wire `core.hooksPath`. The pre-commit
   hook mirrors Claude Code memory into `.claude-memories/` (also

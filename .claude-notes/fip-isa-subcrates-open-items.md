@@ -7,6 +7,48 @@
 > 해소됐고, 브랜치는 main 으로 port 됐다(브랜치는 유지). `fip/` 는 CLAUDE.md §5 ·
 > README 레이아웃에 등재했다(§3-3 일부). 나머지 항목은 미결 그대로다.
 
+> **갱신 (2026-11-14) — §4-1 기록 · §4-2 사실 확인.**
+> - **§4-1 (닫힘 · 기록):** 사용자 재확인 「aarch64와 riscv64 크레이트도 워크스페이스에 두고」 — 2026-10-31 결정 (6)
+>   그대로다. 지금 형태는 크레이트 셋이 아니라 `fip/arch` 하나(`y4-fip-arch`, portable-fip `fip-arch` 의 facade ·
+>   `cfg(target_arch)` 로 x86_64 · AArch64 · RV64 를 고름)이고 `bare-metal` · `fip-qemu` 게이트가 지킨다. D2 와의
+>   긴장은 명시적 예외로 적었다 — `CLAUDE.md` §8 「Target architecture」 · `docs/hw_mechanism_abstraction.md` §5 3단계.
+> - **§4-2 (사실 확인 — 형태 결정은 아직):** 사용자 지시 「`Fip` 마커 트레이트의 의미는 portable-fip 의 소스코드와
+>   여기서 pin 하고 있는 verus fork 의 소스코드를 직접 읽어서 확인」. 읽은 것: portable-fip `f714613`
+>   (`~/.cargo/git/checkouts/portable-fip-*/f714613`) · verus-fork `904176caf24f24bfd772c24a61f68aac3ca495ea`
+>   (`backend-pluggable-inline-beta`).
+>   - **portable-fip 에는 `Fip` 트레이트가 없다.** `Fip` 은 Y4 고유다(`fip/core/src/lib.rs:151`). portable-fip 의
+>     타입 수준 장치는 둘이다 — `fip_strict::AllocFreeDrop` 「Types whose drop glue cannot allocate」
+>     (`crates/fip-strict/src/lib.rs:278-300`: Verus 아래 `pub use vstd::alloc_check::AllocFreeDrop;`, 평범한 빌드에서는
+>     `impl<T: ?Sized> AllocFreeDrop for T {}` 로 아무것도 제한하지 않음) · `DropFreeFn` 「Callables whose drop cannot
+>     allocate」(`:302-315`: Verus 아래 `Copy` 그 자체). 사용자 원소 타입은 `#[cfg(verus_keep_ghost)]` 아래
+>     `unsafe impl fip_core::AllocFreeDrop for Node {}` 를 써야 하고, 「a crate under `#![forbid(unsafe_code)]` cannot
+>     have verified callers with its own element types」(`crates/fip-core/src/lib.rs:56-77`). portable-fip 은
+>     `NoDeallocDrop` 를 쓰지 않는다(트리 전체 grep 0).
+>   - **verus-fork 의 `vstd::alloc_check` 에 Y4 의 후보 뜻과 맞는 트레이트가 있다.** `pub unsafe trait AllocFreeDrop`
+>     「Types whose drop glue performs no allocation」(`source/vstd/alloc_check.rs:7-18`) 위에
+>     `pub unsafe trait NoDeallocDrop: AllocFreeDrop` 「Types whose drop glue does not deallocate memory: a
+>     `#[verifier::fip]` function (fully in-place, FP²) may drop values of them on paths that return normally」
+>     (`:142-153`). 받아들이는 조건 — 「`X` is not a `Box`, its own `Drop` (if any) is `#[verifier::fip]`, and each of
+>     its fields has no drop glue or is `NoDeallocDrop`. Every impl in the program is checked, whichever crate it is
+>     in.」(`:149-151`; 검사 `source/rust_verify/src/fip_mir.rs:281-283` 「Marker rule」, 컴파일된 MIR 의 drop 위에서 —
+>     `:1-7` 「paths that unwind are not covered」). vstd 의 impl 은 원시 타입 · 참조 · `Option`/`Result`/2·3 튜플(원소가
+>     `NoDeallocDrop` 일 때) · `Global` · `System` 뿐이고(`:169-251` · `:441` · `:456`) `Box` · `Vec` · `String` 은 없다
+>     (`AllocFreeDrop` 은 있다 — `:113-136`). 시험: `no_dealloc_drop_impl_checked`(`Box<u64>` 필드 거절) ·
+>     `no_dealloc_drop_impl_needs_fip_drop`(`allocates 0` 인 `Drop` 도 `#[verifier::fip]` 가 아니면 거절) ·
+>     `fip_generic_drop_needs_marker`(`T: AllocFreeDrop` 만으로는 fip 함수에서 drop 불가) ·
+>     `fip_strict_destructor_must_be_strict`(`#[verifier::fip(strict)]` 에서는 `Drop` 도 strict 여야 함)
+>     (`source/rust_verify_test/tests/alloc_check_fip.rs:155` · `:164` · `:173` · `:301`). 같은 계열에
+>     `BoundedAllocator` · `FipAllocator` · `FipStrictAllocator`(`:287` · `:428` · `:436`)가 있다.
+>   - **뜻:** 이 노트 갈래의 「소유 heap 포인터 없음 / free 하는 Drop 없음」은 verus-fork `NoDeallocDrop` 이 이미
+>     기계 검사하는 뜻과 같다 — 최상위 `Box` 거절 · 자기 `Drop` 은 `#[verifier::fip]` · 필드에 재귀. Y4-FIP 등급으로는 F2
+>     (해제 0)의 drop 쪽이고, 그 상위 `AllocFreeDrop` 이 F1(할당 0)의 drop 쪽이다. 지금 Y4 의 `Fip` 은 안전한 빈
+>     트레이트라 이 뜻을 아무것도 강제하지 않는다.
+>   - **남은 결정(형태):** ⓐ `Fip` 을 portable-fip 의 `AllocFreeDrop` 과 같은 꼴로 — Verus 아래 `vstd::alloc_check::
+>     NoDeallocDrop` 의 재수출, 평범한 빌드에서는 빈 블랭킷 — 둘지(평범한 빌드에서는 여전히 강제 0, 강제는 Verus
+>     `-V alloc-check` 에서만) · ⓑ 이름을 버리고 `NoDeallocDrop` 를 직접 쓸지 · ⓒ 제거할지. ⓐ · ⓑ 의 제약: 사용자 타입의
+>     impl 은 `unsafe` 라 `#![forbid(unsafe_code)]` 크레이트에는 쓸 수 없다(portable-fip 과 같은 제약) · `NoDeallocDrop`
+>     은 portable-fip 이 아직 쓰지 않으므로 Y4 가 먼저 쓰게 된다.
+
 > **갱신 (2026-11-12) — 툴체인 · Verus · portable-fip 이전.** 사용자 결정: MSRV = `beta-2026-11-05`(rustc
 > 1.100.0-beta.10), verus-fork = `backend-pluggable-inline-beta`(`904176c`, `allocates` · `-V alloc-check` ·
 > `#[verifier::fip]` 를 가진 포크 `fip` 위), portable-fip = `f714613`.
@@ -174,10 +216,10 @@
 
 ## 4. 결정 필요 (사용자)
 
-1. **aarch64/riscv64 크레이트를 지금 워크스페이스에 둘지.**
+1. ~~**aarch64/riscv64 크레이트를 지금 워크스페이스에 둘지.**~~ — **닫힘**: 둔다(2026-10-31 (6) · 2026-11-14 재확인 · D2 예외 기록 — 위 2026-11-14 갱신).
    - D2(x86_64 first)와 `hw_mechanism_abstraction.md` §5 3단계(「타 arch backend 는 그 form-factor 착수 시」)와 긴장한다.
    - 갈래: 명시적 예외로 승인해 D2/CLAUDE.md §8 에 기록 / form-factor 착수까지 워크스페이스에서 뺌.
-2. **`Fip` 마커 트레이트의 뜻.**
+2. **`Fip` 마커 트레이트의 뜻.** — 사실 확인 완료(위 2026-11-14 갱신: 뜻 = verus-fork `NoDeallocDrop`); 형태 ⓐ/ⓑ/ⓒ 결정 대기.
    - 지금은 구현체·bound·`#[fip]` 연동 모두 0이고, 안전 트레이트라 의무도 없다.
    - 갈래: 「소유 heap 포인터 없음 / free 하는 Drop 없음」 같은 뜻을 정해 `unsafe trait` + derive 로 / 정의될 때까지 제거.
 3. **capability 타입과 `T: Default` 요구의 충돌.**
