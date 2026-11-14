@@ -37,6 +37,29 @@
 - 이 문서가 동결(`v1.0 frozen`)되어야 Y4 의 mock-HIU(`hiu/mock/`)와 lease
   capability 런타임(Phase C)이 시작될 수 있다.
 
+> **동결 뒤 사실 정정 7 (2026-11-14) — 판 워드 Verus 명세 착지.** 사용자 지시 2026-11-14 「동결 문서라도 사실 정정 정도는 넣는
+> 게 맞잖아」. Y4 쪽 명세 사실이다 — Y4 의 동작과 ABI 의 뜻은 바뀌지 않고, WaveTensor 에 통지할 변경은 없다.
+> - **§6 「판 사전조건 major == 1」 착지.** `proofs/verus/src/lease/version.rs`(Y4 `dac7156`, `just verus` 181 → 212 verified ·
+>   0 errors; 음성 대조 — 참조 장치 보조정리의 레지스트리 조건을 뒤집으면 실패). `0xFFC` — `abi_major` · `abi_minor` ·
+>   `abi_word`(`(major << 16) | minor`, `abi_word_roundtrip`) · `version_verdict`(`NoLayout` 판 0 · `OtherMajor` · `FirstBind` =
+>   정확히 `0x0001_0000` · `CheckedMinor` · `UncheckedMinor` — 대조한 minor 집합 `checked` 가 인자, v1.0 에서는 비어 있다) ·
+>   `version_verdict_exhaustive` · `first_bind_iff_v1_0` · `abi_v1_0_decode` · `version_zero_no_layout` · 기능 게이트 `feature_ok`
+>   (major 1 ∧ minor ≥ x) · `feature_ok_downward`. `0xFF8` — `hiu_shape_parts` · `hiu_shape_cap` · `hiu_shape_verdict` ·
+>   `hiu_shape_masks_reserved` · `hiu_shape_reference`(`0x0000_1004` → 4 · 16) · `hiu_shape_zero_contradicts`. 읽기 순서
+>   `0xFFC` → `0xFF8` → `0xF0C` — `ident_action`(`lease::step::fp_shape_verdict` 를 그대로 씀) · `ident_ignores_shape_unless_bindable`
+>   · `ident_bind_requires` · `first_real_bind_only_v1_0` · `ident_action_exhaustive` · `ident_reference_device`(W8 `40de875` 의
+>   장치 값 → 레지스트리가 없거나 (10, 32) 이면 결속).
+> - **§1.4 문면의 Y4 읽기 둘(명세에 적은 것).** ⑴ 「진행하지 않는다」(판 0 · 다른 major · 대조하지 않은 minor)는 결속하지 않고
+>   두는 것(`IdentAction::NotBound`)이고 `DeviceFault` 가 아니다 — `Y4Error` 변형을 더하지 않는다(`lease::window` 의
+>   `WindowAction` 과 같은 지역 동작). 「장치 결함으로 보고 fail-closed」(`0xFF8` `[7:0]` 이 1–4 밖 · 용량 0)와 `0xF0C`
+>   `Contradiction` 만 `DeviceFault` 다. 장치 식별은 `LeaseInvariant` 에 이르지 않는다. ⑵ `0xFF8` `[31:24]` RO 예약은 `0xF0C`
+>   와 같은 읽기 규칙으로 가린다(E.1.1 2항) — §1.4 는 `0xFF8` 예약 비트의 처분을 적지 않았고, 적합 장치는 0 을 내므로 차이가
+>   없다.
+> - **넣지 않은 것.** `0xFF8` 값의 플랫폼 레지스트리 대조 — §1.4 · U3 문면이 레지스트리 대조를 거는 것은 `0xF0C` 뿐이다.
+>   참조 형상 레지스트리 항목 작업에서 정한다.
+> - **해소.** 정정 3 의 「판 워드 Verus 명세(§6 「판 사전조건 major == 1」)」와 §0 아래 기록의 「남은 것: … 판 워드 Verus 명세
+>   → …」에서 판 워드 명세. 남은 것: 참조 형상의 플랫폼 레지스트리 항목 → `hiu/` mock(Phase C) → 실장치 결속.
+
 > **동결 뒤 사실 정정 6 (2026-10-29) — W10 push · W11 `0f73165` 대조.** 사용자 결정 2026-10-29 「진행해.」. Y4 의 동작과 ABI 의
 > 뜻은 바뀌지 않는다.
 > - **W10 push.** `c42a929` 통지의 덧붙임(채널 사본 sha256 `ed4b5518…`) — 원격 `main` `5116e1e` → `c42a929`. 그 뒤 원격은
