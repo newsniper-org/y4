@@ -190,6 +190,7 @@ fip-qemu:
 # Build the Y4 root task ELF (bare-metal x86_64-unknown-none).  Excluded
 # from the workspace — its own .cargo/config.toml selects the target.
 roottask-build:
+    cmake --build build/sel4/x86_64-debug --target sel4_generated
     cd kernel && cargo build --release
     @ls -lh kernel/target/x86_64-unknown-none/release/y4-roottask
 

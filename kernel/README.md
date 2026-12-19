@@ -6,6 +6,8 @@
 The first userland program seL4 hands control to.  Phase B step 5
 milestone: print **`Hello, Y4`** on the serial console. The next line
 shows the virtual address of the seL4 BootInfo frame in hexadecimal.
+The root task then prints the first empty slot, the exclusive end of
+the range and the number of empty slots in decimal.
 
 This crate is excluded from the main cargo workspace (`Cargo.toml` of
 the workspace root, `exclude = ["proofs/verus", "kernel"]`) because it
@@ -18,14 +20,22 @@ derail `cargo build --workspace` if it were a member.
 kernel/
 ├── Cargo.toml                # bare-metal bin, panic=abort
 ├── .cargo/config.toml        # selects x86_64-unknown-none target + linker flags
+├── build.rs                  # builds and links libbootinfo.a with GCC and ar
 ├── linker.ld                 # link at 0x40_0000, entry _start
+├── src/c/bootinfo.c          # reads the initial CNode's empty slot range
 └── src/main.rs               # _start (naked) → rust_main → debug_put_string + pause loop
 ```
 
 ## Build / boot
 
+Run these commands from the repository root on an x86-64 Linux host
+with the seL4 build dependencies available. The C helper uses the
+headers from the same x86-64 debug build as the boot ISO.
+
 ```sh
-just roottask-build           # cargo build --release inside kernel/
+just sel4-build               # configure and build seL4 for x86_64-debug
+just limine-build             # build the bootloader if needed
+just roottask-build           # generate libsel4 headers and build the root task
 just iso-build                # repacks ISO with the roottask as a multiboot module
 just qemu-smoke               # QEMU + 'Hello, Y4' assertion (Phase B step 5 gate)
 just qemu-boot                # interactive QEMU
@@ -34,7 +44,9 @@ just qemu-boot                # interactive QEMU
 ## seL4 ABI surface used
 
 - **BootInfo** — seL4 passes the frame address in `rdi` on x86-64.
-  `_start` preserves it as the first argument to `rust_main`.
+  `_start` preserves it as the first argument to `rust_main`. The C helper
+  reads `empty.start` and `empty.end` using the seL4 headers. Check that
+  the serial output reports `count = end - start`.
 - **`SysDebugPutChar = -9`** — single byte to serial via `syscall`
   instruction.  Available because `boot/x86_64-debug.cmake` enables
   `KernelDebugBuild` + `KernelPrinting`.
@@ -50,5 +62,4 @@ C4 trusted-boundary table in `MEMORY/y4_ipc_alloc_preflight.md`.
   bootstraps the cap-table to install one.
 - `_start` initialises a fixed 16 KiB stack in `.bss`; the lease
   scheduler PR replaces this with a proper TCB-managed stack.
-- Phase B step 6 will read the `seL4_BootInfo` fields to discover the
-  capabilities the kernel granted us at boot.
+- Inspect the untyped capabilities in `seL4_BootInfo` before allocating frames.

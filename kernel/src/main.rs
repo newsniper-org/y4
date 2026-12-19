@@ -8,7 +8,7 @@
 //!
 //! - **`_start`** — entry point seL4 jumps to.  Sets up an initial
 //!   stack at the top of `.bss` and calls [`rust_main`].
-//! - **[`rust_main`]** — prints the greeting and the `BootInfo` address,
+//! - **[`rust_main`]** — prints the greeting, `BootInfo` address and empty slot range,
 //!   then enters an idle loop (root task must not return; doing so
 //!   delivers a fault to seL4 which would panic the kernel).
 //! - **[`debug_put_char`]** — invokes the seL4 `SysDebugPutChar = -9`
@@ -61,14 +61,41 @@ const STACK_SIZE: usize = 16 * 1024;
 #[unsafe(no_mangle)]
 static mut INITIAL_STACK: [u8; STACK_SIZE] = [0; STACK_SIZE];
 
-/// Print the greeting and `BootInfo` address, then idle.
+unsafe extern "C" {
+    fn y4_get_empty_slots(
+        boot_info: usize,
+        start: *mut usize,
+        end: *mut usize,
+        count: *mut usize,
+    ) -> bool;
+}
+
+/// Print the greeting and the empty slot range in the initial `CNode`, then idle.
 #[unsafe(no_mangle)]
-extern "C" fn rust_main(boot_info: usize) -> ! {
+unsafe extern "C" fn rust_main(boot_info: usize) -> ! {
     debug_put_string(b"Hello, Y4\n");
 
     debug_put_string(b"BootInfo: 0x");
     debug_put_hex(boot_info);
     debug_put_string(b"\n");
+
+    let (mut start, mut end, mut count) = (0, 0, 0);
+    // SAFETY: seL4 maps the BootInfo frame at the address passed to _start.
+    // The C helper borrows three distinct output words only for this call.
+    let valid =
+        unsafe { y4_get_empty_slots(boot_info, &raw mut start, &raw mut end, &raw mut count) };
+    if valid {
+        debug_put_string(b"BootInfo empty slots: start=");
+        debug_put_decimal(start);
+        debug_put_string(b" end=");
+        debug_put_decimal(end);
+        debug_put_string(b" count=");
+        debug_put_decimal(count);
+        debug_put_char(b'\n');
+    } else {
+        debug_put_string(b"BootInfo: invalid empty slot range\n");
+    }
+
     loop {
         // `hlt` is ring-0 only; in ring-3 it would GP-fault and seL4
         // would restart the root task, looping the greeting forever.
@@ -111,6 +138,13 @@ fn debug_put_hex(value: usize) {
         let digit = (value >> (i * 4)) & 0xF;
         debug_put_char(hex[digit]);
     }
+}
+
+fn debug_put_decimal(value: usize) {
+    if value >= 10 {
+        debug_put_decimal(value / 10);
+    }
+    debug_put_char(b"0123456789"[value % 10]);
 }
 
 /// Panic handler — print marker + halt.
