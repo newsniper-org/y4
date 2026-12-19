@@ -4,7 +4,8 @@
 # y4-roottask — Y4 root task
 
 The first userland program seL4 hands control to.  Phase B step 5
-milestone: print **`Hello, Y4`** on the serial console.
+milestone: print **`Hello, Y4`** on the serial console. The next line
+shows the virtual address of the seL4 BootInfo frame in hexadecimal.
 
 This crate is excluded from the main cargo workspace (`Cargo.toml` of
 the workspace root, `exclude = ["proofs/verus", "kernel"]`) because it
@@ -32,22 +33,22 @@ just qemu-boot                # interactive QEMU
 
 ## seL4 ABI surface used
 
+- **BootInfo** — seL4 passes the frame address in `rdi` on x86-64.
+  `_start` preserves it as the first argument to `rust_main`.
 - **`SysDebugPutChar = -9`** — single byte to serial via `syscall`
   instruction.  Available because `boot/x86_64-debug.cmake` enables
   `KernelDebugBuild` + `KernelPrinting`.
 
-That's the only kernel surface the root task touches today.  The lease
+That's the only syscall the root task uses today.  The lease
 scheduler / capsule init / scheme bootstrap layers (Phase B step 6+)
 extend the syscall set to `seL4_TCB_*`, `seL4_CNode_*`, etc. per the
 C4 trusted-boundary table in `MEMORY/y4_ipc_alloc_preflight.md`.
 
 ## Known follow-ups
 
-- After `Hello, Y4`, seL4 reports a `cap fault in send phase` — the
-  root task has no fault handler endpoint registered.  Phase B step 6
+- The root task needs a fault handler endpoint. Phase B step 6
   bootstraps the cap-table to install one.
 - `_start` initialises a fixed 16 KiB stack in `.bss`; the lease
   scheduler PR replaces this with a proper TCB-managed stack.
-- `seL4_BootInfo` (passed in `rdi` per seL4's x86_64 ABI) is currently
-  ignored; Phase B step 6 walks it to discover the cap-set the kernel
-  granted us at boot.
+- Phase B step 6 will read the `seL4_BootInfo` fields to discover the
+  capabilities the kernel granted us at boot.

@@ -8,7 +8,7 @@
 //!
 //! - **`_start`** — entry point seL4 jumps to.  Sets up an initial
 //!   stack at the top of `.bss` and calls [`rust_main`].
-//! - **[`rust_main`]** — calls [`debug_put_string`] with the greeting
+//! - **[`rust_main`]** — prints the greeting and the `BootInfo` address,
 //!   then enters an idle loop (root task must not return; doing so
 //!   delivers a fault to seL4 which would panic the kernel).
 //! - **[`debug_put_char`]** — invokes the seL4 `SysDebugPutChar = -9`
@@ -32,9 +32,9 @@ use core::panic::PanicInfo;
 /// `build/sel4/x86_64-debug/gen_headers/arch/api/syscall.h`).
 const SYS_DEBUG_PUT_CHAR: i64 = -9;
 
-/// Root-task entry point.  Establishes an initial stack and tail-calls
-/// [`rust_main`].  `naked` so no prologue clobbers `rdi` (which seL4
-/// would put `seL4_BootInfo*` into for production root tasks).
+/// Root-task entry point.  Establishes an initial stack and calls
+/// [`rust_main`].  `naked` so no prologue clobbers the `BootInfo` address
+/// that seL4 passes in `rdi`.
 ///
 /// Stack lives at the high end of `INITIAL_STACK` — a fixed 16 KiB
 /// buffer in `.bss`.  Plenty for the greeting + halt loop; replaced
@@ -43,13 +43,15 @@ const SYS_DEBUG_PUT_CHAR: i64 = -9;
 #[unsafe(naked)]
 pub unsafe extern "C" fn _start() -> ! {
     naked_asm!(
-        // rsp = &INITIAL_STACK[STACK_SIZE]
-        "lea rsp, [rip + {stack_top}]",
+        // The stack grows down. Align its end before call pushes the return address.
+        "lea rsp, [rip + {stack} + {size}]",
+        "and rsp, -16",
         "call {main}",
         // Should never return; if it does, halt forever.
         "2: hlt",
         "jmp 2b",
-        stack_top = sym INITIAL_STACK_TOP,
+        stack = sym INITIAL_STACK,
+        size = const STACK_SIZE,
         main = sym rust_main,
     );
 }
@@ -59,28 +61,21 @@ const STACK_SIZE: usize = 16 * 1024;
 #[unsafe(no_mangle)]
 static mut INITIAL_STACK: [u8; STACK_SIZE] = [0; STACK_SIZE];
 
-/// `_start` loads `rsp` from this symbol — see linker layout below.
-/// Resolved at link time to `&INITIAL_STACK[STACK_SIZE]`.
+/// Print the greeting and `BootInfo` address, then idle.
 #[unsafe(no_mangle)]
-static INITIAL_STACK_TOP: [u8; 0] = [];
-
-/// Rust-side root-task main.  Prints the milestone greeting and
-/// halts.
-#[unsafe(no_mangle)]
-extern "C" fn rust_main() -> ! {
-    // Adjust `INITIAL_STACK_TOP` to actually point at the top of the
-    // stack buffer.  We can't do this at link time without a custom
-    // symbol, so do it once on entry: bump `rsp` past the stack.
-    unsafe {
-        let top = core::ptr::addr_of!(INITIAL_STACK).cast::<u8>().add(STACK_SIZE);
-        asm!("mov rsp, {0}", in(reg) top, options(nostack, preserves_flags));
-    }
+extern "C" fn rust_main(boot_info: usize) -> ! {
     debug_put_string(b"Hello, Y4\n");
+
+    debug_put_string(b"BootInfo: 0x");
+    debug_put_hex(boot_info);
+    debug_put_string(b"\n");
     loop {
         // `hlt` is ring-0 only; in ring-3 it would GP-fault and seL4
         // would restart the root task, looping the greeting forever.
         // `pause` is ring-3 safe and gives the CPU a back-off hint.
-        unsafe { asm!("pause", options(nomem, nostack, preserves_flags)); }
+        unsafe {
+            asm!("pause", options(nomem, nostack, preserves_flags));
+        }
     }
 }
 
@@ -109,11 +104,22 @@ fn debug_put_string(s: &[u8]) {
     }
 }
 
+fn debug_put_hex(value: usize) {
+    let hex = b"0123456789ABCDEF";
+
+    for i in (0..16).rev() {
+        let digit = (value >> (i * 4)) & 0xF;
+        debug_put_char(hex[digit]);
+    }
+}
+
 /// Panic handler — print marker + halt.
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     debug_put_string(b"\n[y4-roottask] PANIC\n");
     loop {
-        unsafe { asm!("pause", options(nomem, nostack, preserves_flags)); }
+        unsafe {
+            asm!("pause", options(nomem, nostack, preserves_flags));
+        }
     }
 }
