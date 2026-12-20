@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 윤병익 (BYUNG-IK YEUN) and Y4 contributors
 // SPDX-FileCopyrightText: 2026 Leo Lee
 
-//! Build the C helper for reading the seL4 boot information frame.
+//! Build the C helpers for seL4 boot information and frame creation.
 
 use std::env;
 use std::path::PathBuf;
@@ -19,7 +19,9 @@ fn main() {
     // Match the freestanding x86-64 root task and its stack conventions.
     let mut gcc = Command::new("gcc");
     gcc.args([
-        "-std=c17",
+        "-std=gnu17", // libsel4's x86-64 syscall stubs use GNU inline assembly.
+        "-O2",
+        "-mgeneral-regs-only",
         "-ffreestanding",
         "-fno-stack-protector",
         "-mno-red-zone",

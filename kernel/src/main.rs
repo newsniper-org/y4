@@ -8,7 +8,7 @@
 //!
 //! - **`_start`** — entry point seL4 jumps to.  Sets up an initial
 //!   stack at the top of `.bss` and calls [`rust_main`].
-//! - **[`rust_main`]** — prints the greeting, `BootInfo` address and empty slot range,
+//! - **[`rust_main`]** — prints the boot information and requests one unmapped frame,
 //!   then enters an idle loop (root task must not return; doing so
 //!   delivers a fault to seL4 which would panic the kernel).
 //! - **[`debug_put_char`]** — invokes the seL4 `SysDebugPutChar = -9`
@@ -68,9 +68,15 @@ unsafe extern "C" {
         end: *mut usize,
         count: *mut usize,
     ) -> bool;
+    fn y4_count_ram_regions(
+        boot_info: usize,
+        region_count: *mut usize,
+        first_slot: *mut usize,
+    ) -> bool;
+    fn y4_retype_frame(boot_info: usize, untyped_slot: usize, frame_slot: usize) -> usize;
 }
 
-/// Print the greeting and the empty slot range in the initial `CNode`, then idle.
+/// Print the greeting and initial capability information, then idle.
 #[unsafe(no_mangle)]
 unsafe extern "C" fn rust_main(boot_info: usize) -> ! {
     debug_put_string(b"Hello, Y4\n");
@@ -94,6 +100,37 @@ unsafe extern "C" fn rust_main(boot_info: usize) -> ! {
         debug_put_char(b'\n');
     } else {
         debug_put_string(b"BootInfo: invalid empty slot range\n");
+    }
+
+    let (mut region_count, mut first_slot) = (0, 0);
+    // SAFETY: The BootInfo frame is still mapped and the outputs are distinct.
+    let ram_valid =
+        unsafe { y4_count_ram_regions(boot_info, &raw mut region_count, &raw mut first_slot) };
+    if ram_valid {
+        debug_put_string(b"BootInfo RAM regions >= 4 KiB: count=");
+        debug_put_decimal(region_count);
+        if region_count > 0 {
+            debug_put_string(b" first_slot=");
+            debug_put_decimal(first_slot);
+        }
+        debug_put_char(b'\n');
+    } else {
+        debug_put_string(b"BootInfo: invalid untyped range\n");
+    }
+
+    if valid && count > 0 && ram_valid && region_count > 0 {
+        // SAFETY: Only this thread uses the initial IPC buffer. No slot has been
+        // consumed since boot, so the first empty slot is still available.
+        let error = unsafe { y4_retype_frame(boot_info, first_slot, start) };
+        debug_put_string(b"Retype 4 KiB: untyped_slot=");
+        debug_put_decimal(first_slot);
+        debug_put_string(b" frame_slot=");
+        debug_put_decimal(start);
+        debug_put_string(b" error=");
+        debug_put_decimal(error);
+        debug_put_char(b'\n');
+    } else {
+        debug_put_string(b"Retype skipped: need a RAM untyped and an empty slot\n");
     }
 
     loop {

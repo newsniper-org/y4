@@ -7,7 +7,10 @@ The first userland program seL4 hands control to.  Phase B step 5
 milestone: print **`Hello, Y4`** on the serial console. The next line
 shows the virtual address of the seL4 BootInfo frame in hexadecimal.
 The root task then prints the first empty slot, the exclusive end of
-the range and the number of empty slots in decimal.
+the range and the number of empty slots in decimal. The next line counts
+normal RAM regions of at least 4 KiB and, if any qualify, shows the
+first matching untyped capability slot. If both resources are available,
+the root task requests one 4 KiB frame and prints the result before idling.
 
 This crate is excluded from the main cargo workspace (`Cargo.toml` of
 the workspace root, `exclude = ["proofs/verus", "kernel"]`) because it
@@ -22,7 +25,7 @@ kernel/
 ├── .cargo/config.toml        # selects x86_64-unknown-none target + linker flags
 ├── build.rs                  # builds and links libbootinfo.a with GCC and ar
 ├── linker.ld                 # link at 0x40_0000, entry _start
-├── src/c/bootinfo.c          # reads the initial CNode's empty slot range
+├── src/c/bootinfo.c          # reads BootInfo and retypes one RAM frame
 └── src/main.rs               # _start (naked) → rust_main → debug_put_string + pause loop
 ```
 
@@ -46,15 +49,19 @@ just qemu-boot                # interactive QEMU
 - **BootInfo** — seL4 passes the frame address in `rdi` on x86-64.
   `_start` preserves it as the first argument to `rust_main`. The C helper
   reads `empty.start` and `empty.end` using the seL4 headers. Check that
-  the serial output reports `count = end - start`.
+  the empty slot line reports `count = end - start`. For the RAM count,
+  each `untypedList[i]` with `isDevice == 0` and `sizeBits >= 12` counts
+  once. Its capability occupies slot `untyped.start + i`.
+- **`seL4_Untyped_Retype`** — the single-threaded root task supplies
+  `BootInfo.ipcBuffer` to the inline libsel4 stubs using a single global
+  pointer. This needs per-thread storage before adding threads. Check
+  that the Retype line reports `untyped_slot` equal to `first_slot`,
+  `frame_slot` equal to the initial empty `start`, and `error=0`.
+  On success the destination holds an unmapped frame capability.
+  BootInfo is a snapshot and still lists that slot as initially empty.
 - **`SysDebugPutChar = -9`** — single byte to serial via `syscall`
   instruction.  Available because `boot/x86_64-debug.cmake` enables
   `KernelDebugBuild` + `KernelPrinting`.
-
-That's the only syscall the root task uses today.  The lease
-scheduler / capsule init / scheme bootstrap layers (Phase B step 6+)
-extend the syscall set to `seL4_TCB_*`, `seL4_CNode_*`, etc. per the
-C4 trusted-boundary table in `MEMORY/y4_ipc_alloc_preflight.md`.
 
 ## Known follow-ups
 
@@ -62,4 +69,4 @@ C4 trusted-boundary table in `MEMORY/y4_ipc_alloc_preflight.md`.
   bootstraps the cap-table to install one.
 - `_start` initialises a fixed 16 KiB stack in `.bss`; the lease
   scheduler PR replaces this with a proper TCB-managed stack.
-- Inspect the untyped capabilities in `seL4_BootInfo` before allocating frames.
+- Map the new frame, check a write and read, then unmap it and release the slot.
