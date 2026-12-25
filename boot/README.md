@@ -90,8 +90,9 @@ just qemu-boot
   19 KB)
 - ✅ `just iso-build` — hybrid BIOS+UEFI ISO with kernel + roottask +
   Limine via xorriso
-- ✅ `just qemu-smoke` — root task 의 시리얼 greeting 검출 →
-  **Phase B step 5 milestone "Hello, Y4" PASS**
+- ✅ `just qemu-smoke` — 시리얼에서 `Hello, Y4`와 `Frame probe: PASS`를
+  순서대로 확인한다. 4 KiB 프레임의 매핑, 쓰기·읽기, 매핑 해제와 슬롯 반환이
+  모두 성공해야 통과한다.
 
 `limine.conf` 의 `module_path: boot():/boot/y4-roottask.elf` 가 root
 task ELF 를 multiboot1 module 로 노출하면, seL4 가 이를 `boot_module`

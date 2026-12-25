@@ -187,6 +187,11 @@ fip-qemu:
 
 # --- Phase B step 5: kernel/ root task ----------------------------------
 
+# Host-side concurrency regression tests using the x86-64 debug ABI.
+boot-thread-test:
+    cmake --build build/sel4/x86_64-debug --target sel4_generated
+    cd kernel && mkdir -p target && rustc --edition=2024 --test build.rs -o target/boot-thread-test && target/boot-thread-test
+
 # Build the Y4 root task ELF (bare-metal x86_64-unknown-none).  Excluded
 # from the workspace — its own .cargo/config.toml selects the target.
 roottask-build:
@@ -220,7 +225,7 @@ iso-build target="x86_64-debug":
 qemu-boot target="x86_64-debug":
     cd boot && just qemu-boot {{target}}
 
-# Phase B step 2 milestone gate: seL4 boot output reached under QEMU.
+# Check the root task greeting and complete 4 KiB frame probe.
 qemu-smoke target="x86_64-debug":
     cd boot && just qemu-smoke {{target}}
 

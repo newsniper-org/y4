@@ -71,19 +71,19 @@ qemu-boot target="x86_64-debug":
         -display none \
         -no-reboot
 
-# Smoke test: boot under QEMU for ≤ 15 s and assert the Y4 root task
-# greeted on the serial.  Phase B step 5 milestone = this passes.
-# The earlier Phase B step 2 milestone (seL4 boot path reached) is
-# implied — without it the greeting can't appear.
+# Require one greeting and one completed frame probe in the same boot.
+# The root task idles after the probe, so timeout is expected.
 qemu-smoke target="x86_64-debug":
     @timeout 15 qemu-system-x86_64 \
         -machine q35 -cpu max -m 512 \
         -cdrom ../build/iso/y4-{{target}}.iso \
         -serial mon:stdio -display none -no-reboot 2>&1 \
         | tee /tmp/y4-qemu-smoke.log \
-        | grep -q '^Hello, Y4' \
-        && echo "[qemu-smoke] PASS — root task greeted on serial" \
-        || (echo "[qemu-smoke] FAIL — no 'Hello, Y4' on serial. log:"; cat /tmp/y4-qemu-smoke.log; exit 1)
+        | awk '/^Hello, Y4\r?$/ { hello++ } /^Frame probe: PASS\r?$/ && hello { ok++ } \
+               /^Frame probe: FAIL|\[y4-roottask\] PANIC/ { failed=1 } \
+               END { exit !(hello == 1 && ok == 1 && !failed) }' \
+        && echo "[qemu-smoke] PASS — greeting and 4 KiB frame probe" \
+        || (echo "[qemu-smoke] FAIL — check boot and frame probe log"; cat /tmp/y4-qemu-smoke.log; exit 1)
 
 # --- Cleanup ------------------------------------------------------------
 

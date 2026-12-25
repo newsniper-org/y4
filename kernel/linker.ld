@@ -30,6 +30,12 @@ SECTIONS
         *(.data .data.*)
     }
 
+    /* The bootstrap TLS block in bootinfo.c has one zero-initialized word. */
+    .tdata : { *(.tdata .tdata.*) }
+    .tbss : { *(.tbss .tbss.*) }
+    ASSERT(SIZEOF(.tdata) == 0 && SIZEOF(.tbss) == 8 && ALIGNOF(.tbss) == 8,
+           "update the x86-64 boot TLS block for the new TLS layout")
+
     .bss : ALIGN(4K) {
         __bss_start = .;
         *(.bss .bss.*)

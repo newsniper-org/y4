@@ -164,14 +164,14 @@ Run the workspace gate (cargo + Verus + Rocq, all hash-stamped via
 just ci
 ```
 
-Boot the assembled ISO under QEMU and assert the "Hello, Y4" milestone:
+Boot the assembled ISO under QEMU and check the root task's 4 KiB frame probe:
 
 ```sh
 just sel4-build           # seL4 16.0.0 → kernel.elf
 just limine-build         # Limine 12.9.4 host-side binaries
 just roottask-build       # y4-roottask ELF
 just iso-build            # xorriso ISO with kernel + roottask + Limine
-just qemu-smoke           # PASS = root task greeted on serial
+just qemu-smoke           # require Hello, Y4 and Frame probe: PASS
 just qemu-boot            # interactive (Ctrl-A x to exit)
 ```
 

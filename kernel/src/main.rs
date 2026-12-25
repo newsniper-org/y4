@@ -6,9 +6,8 @@
 //!
 //! Layout:
 //!
-//! - **`_start`** — entry point seL4 jumps to.  Sets up an initial
-//!   stack at the top of `.bss` and calls [`rust_main`].
-//! - **[`rust_main`]** — prints the boot information and requests one unmapped frame,
+//! - **`_start`** — claims the initial stack once and calls [`rust_main`].
+//! - **[`rust_main`]** — prints the boot information and probes one temporary frame,
 //!   then enters an idle loop (root task must not return; doing so
 //!   delivers a fault to seL4 which would panic the kernel).
 //! - **[`debug_put_char`]** — invokes the seL4 `SysDebugPutChar = -9`
@@ -25,43 +24,17 @@
 #![no_main]
 #![allow(clippy::missing_safety_doc)]
 
-use core::arch::{asm, naked_asm};
+mod entry;
+
+use core::arch::asm;
 use core::panic::PanicInfo;
 
 /// seL4 `SysDebugPutChar` syscall id (from
 /// `build/sel4/x86_64-debug/gen_headers/arch/api/syscall.h`).
 const SYS_DEBUG_PUT_CHAR: i64 = -9;
 
-/// Root-task entry point.  Establishes an initial stack and calls
-/// [`rust_main`].  `naked` so no prologue clobbers the `BootInfo` address
-/// that seL4 passes in `rdi`.
-///
-/// Stack lives at the high end of `INITIAL_STACK` — a fixed 16 KiB
-/// buffer in `.bss`.  Plenty for the greeting + halt loop; replaced
-/// when the lease scheduler PR brings real thread setup.
-#[unsafe(no_mangle)]
-#[unsafe(naked)]
-pub unsafe extern "C" fn _start() -> ! {
-    naked_asm!(
-        // The stack grows down. Align its end before call pushes the return address.
-        "lea rsp, [rip + {stack} + {size}]",
-        "and rsp, -16",
-        "call {main}",
-        // Should never return; if it does, halt forever.
-        "2: hlt",
-        "jmp 2b",
-        stack = sym INITIAL_STACK,
-        size = const STACK_SIZE,
-        main = sym rust_main,
-    );
-}
-
-const STACK_SIZE: usize = 16 * 1024;
-
-#[unsafe(no_mangle)]
-static mut INITIAL_STACK: [u8; STACK_SIZE] = [0; STACK_SIZE];
-
 unsafe extern "C" {
+    fn y4_init_boot_ipc(boot_info: usize) -> bool;
     fn y4_get_empty_slots(
         boot_info: usize,
         start: *mut usize,
@@ -74,11 +47,19 @@ unsafe extern "C" {
         first_slot: *mut usize,
     ) -> bool;
     fn y4_retype_frame(boot_info: usize, untyped_slot: usize, frame_slot: usize) -> usize;
+    fn y4_map_frame(boot_info: usize, frame_slot: usize, vaddr: *mut usize) -> usize;
+    fn y4_unmap_frame(frame_slot: usize) -> usize;
+    fn y4_delete_frame(frame_slot: usize) -> usize;
 }
 
 /// Print the greeting and initial capability information, then idle.
-#[unsafe(no_mangle)]
 unsafe extern "C" fn rust_main(boot_info: usize) -> ! {
+    // SAFETY: Only the winner of the entry claim can install the initial
+    // thread's TLS block. No IPC-dependent stubs run before this point.
+    if !unsafe { y4_init_boot_ipc(boot_info) } {
+        debug_put_string(b"Boot IPC initialization failed\n");
+        idle();
+    }
     debug_put_string(b"Hello, Y4\n");
 
     debug_put_string(b"BootInfo: 0x");
@@ -126,13 +107,20 @@ unsafe extern "C" fn rust_main(boot_info: usize) -> ! {
         debug_put_decimal(first_slot);
         debug_put_string(b" frame_slot=");
         debug_put_decimal(start);
-        debug_put_string(b" error=");
-        debug_put_decimal(error);
-        debug_put_char(b'\n');
+        debug_result(error);
+        if error == 0 {
+            // SAFETY: Retype installed the sole frame cap in start.
+            // No mappings have changed since boot.
+            unsafe { probe_frame(boot_info, start) };
+        }
     } else {
         debug_put_string(b"Retype skipped: need a RAM untyped and an empty slot\n");
     }
 
+    idle()
+}
+
+fn idle() -> ! {
     loop {
         // `hlt` is ring-0 only; in ring-3 it would GP-fault and seL4
         // would restart the root task, looping the greeting forever.
@@ -141,6 +129,53 @@ unsafe extern "C" fn rust_main(boot_info: usize) -> ! {
             asm!("pause", options(nomem, nostack, preserves_flags));
         }
     }
+}
+
+/// Consume the newly retyped frame. Only access it between Map and Unmap.
+unsafe fn probe_frame(boot_info: usize, frame_slot: usize) {
+    const PATTERN: usize = 0x5934_CAFE_1234_ABCD;
+    let mut addr = 0;
+    // SAFETY: BootInfo is live, and addr is writable for this call.
+    let map = unsafe { y4_map_frame(boot_info, frame_slot, &raw mut addr) };
+    debug_put_string(b"Map 4 KiB: vaddr=0x");
+    debug_put_hex(addr);
+    debug_result(map);
+
+    let mut checked = false;
+    if map == 0 {
+        let word = core::ptr::without_provenance_mut::<usize>(addr);
+        // SAFETY: Map installed a fresh, page-aligned, read/write RAM page
+        // outside Rust allocations. This thread has exclusive access.
+        let value = unsafe {
+            word.write_volatile(PATTERN);
+            word.read_volatile()
+        };
+        debug_put_string(b"Readback: 0x");
+        debug_put_hex(value);
+        debug_put_char(b'\n');
+
+        // SAFETY: The cap still owns this mapping. Do not use word again.
+        let unmap = unsafe { y4_unmap_frame(frame_slot) };
+        debug_put_string(b"Unmap 4 KiB:");
+        debug_result(unmap);
+        checked = value == PATTERN && unmap == 0;
+    }
+
+    // SAFETY: We own this slot even on a failed Map, readback or Unmap.
+    let delete = unsafe { y4_delete_frame(frame_slot) };
+    debug_put_string(b"Delete frame:");
+    debug_result(delete);
+    if checked && delete == 0 {
+        debug_put_string(b"Frame probe: PASS\n");
+    } else {
+        debug_put_string(b"Frame probe: FAIL\n");
+    }
+}
+
+fn debug_result(error: usize) {
+    debug_put_string(b" error=");
+    debug_put_decimal(error);
+    debug_put_char(b'\n');
 }
 
 /// Issue one `seL4_DebugPutChar` syscall.
@@ -188,9 +223,5 @@ fn debug_put_decimal(value: usize) {
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     debug_put_string(b"\n[y4-roottask] PANIC\n");
-    loop {
-        unsafe {
-            asm!("pause", options(nomem, nostack, preserves_flags));
-        }
-    }
+    idle()
 }
