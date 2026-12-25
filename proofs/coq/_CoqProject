@@ -14,6 +14,7 @@
 -Q theories Y4
 
 theories/Placeholder.v
+theories/Sel4/BootFrame.v
 
 # Generated files (rolling, av-proof-body-tracker §6 cluster 진행 따라 갱신).
 # Build script (R7.8) 가 `theories/Generated/` 의 *.v 를 detect 후 본 file 에
